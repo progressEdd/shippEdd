@@ -107,8 +107,8 @@ case "${1:?usage: runs-dir.sh home|mode|worktree-base|display|disposition|archiv
     # broken file is banned); only this query guards: the other queries keep
     # their documented absent-means-default silence (unchanged behavior).
     if [ -f "$root/$state/config.json" ]; then
-      o="$(grep -o '{' "$root/$state/config.json" | wc -l)"
-      c="$(grep -o '}' "$root/$state/config.json" | wc -l)"
+      o="$(grep -o '{' "$root/$state/config.json" | wc -l || true)"   # 08-06 deviation: pipefail+set -e would kill the script at a brace-less file before the loud message
+      c="$(grep -o '}' "$root/$state/config.json" | wc -l || true)"
       if [ "$o" -eq 0 ] || [ "$o" -ne "$c" ]; then
         echo "runs-dir: $state/config.json exists but is unreadable or not JSON — the harness query refuses to guess (fix the file or remove the harness key; absent = pi)" >&2
         exit 1
