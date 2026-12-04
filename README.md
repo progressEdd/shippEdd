@@ -23,7 +23,10 @@ A phase-loop workflow for your AI coding agent: work travels an explicit, verifi
  (once per repo)           ▲                  ▲                             │
                            │                  └────── fix plans ◄ gaps ─────┤
                            └────────────────── next phase ◄─────────────────┘
-                   /skill:todo · /skill:wayfind: any time
+
+                     skills that can be run anytime:
+                     /skill:todo
+                     /skill:wayfind
 ```
 
 The same loop as a numbered sequence — every step is a fresh session, and each skill ends by naming the next command:
