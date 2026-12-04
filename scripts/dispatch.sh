@@ -4,8 +4,20 @@
 # Suite-root shared dispatcher (DISP-01): one copy serves every skill. Default
 # state dir is the runs home resolved by runs-dir.sh (config-driven; default
 # ${TMPDIR:-/tmp}/shippEdd) — NEVER under the planning state dir (DISP-02).
-# The detached `pi --print` run flips its own marker (.running -> .done /
-# .failed) and is never waited on or post-processed by this script.
+# The detached harness run (pi by default) flips its own marker (.running ->
+# .done / .failed) and is never waited on or post-processed by this script.
+#
+# Harness-headless dispatch (phase 08, todo 21): the config's top-level
+# "harness" key (runs-dir.sh harness; absent = pi) picks the executor. Every
+# spawn keeps one contract: prompt on stdin, log at <runs>/<id>.log, PID in
+# <id>.running, markers flipped by the run itself. pi is verified live and
+# spawns in JSON mode (--mode json -p — stdout is a JSONL event stream,
+# diagnostics on stderr) so --status can render the live readout (todo 20).
+# claude / codex / omp are EXPERIMENTAL (decision 18): best-hypothesis
+# invocations, unverified on this machine — a missing binary is a loud
+# receipt naming the hand-run command, never a silent pi fallback. The other
+# bootstrap harness tokens have no headless verb and are refused loudly.
+# --model threads to pi only (other harnesses' model flags are unverified).
 #
 # Usage:
 #   dispatch.sh <id> <prompt-file> [--state-dir <dir>] [--model <model-id>] [--force]
@@ -17,7 +29,9 @@
 # then delete the stale marker before redispatching). A MISSING state dir
 # means "state unknown" — never a failure: derive plan state from artifacts.
 # SHIPPEDD_EXECUTOR_CMD (env): when set, dispatched runs launch that command
-# instead of `pi --print` — the deterministic-selftest hook (AUTO-07).
+# instead of the configured harness — the deterministic-selftest hook
+# (AUTO-07). The env hook WINS over the config harness (selftest
+# determinism); split on spaces; --model is ignored in this mode.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -72,13 +86,38 @@ cd "$root"
 exec_cmd="${SHIPPEDD_EXECUTOR_CMD:-}"   # 05-01 deviation: hoisted so the env var is named once in code
 if [ -n "$exec_cmd" ]; then
   # Deterministic-testing hook (AUTO-07): run an arbitrary command as the
-  # executor instead of `pi --print` (auto-selftest.sh injects scripted
-  # executors this way; the command reads the prompt on stdin, exactly like
-  # pi). Split on spaces; --model is ignored in this mode.
+  # executor instead of the configured harness (auto-selftest.sh injects
+  # scripted executors this way; the command reads the prompt on stdin,
+  # exactly like pi). Split on spaces; --model is ignored in this mode.
+  # The env hook WINS over the config harness (selftest determinism).
   read -r -a runner <<< "$exec_cmd"
   nohup "${runner[@]}" < "$prompt" > "${runs}/$id.log" 2>&1 &
 else
-  nohup pi --print ${model[@]+"${model[@]}"} < "$prompt" > "${runs}/$id.log" 2>&1 &
+  harness="$("$here/runs-dir.sh" harness)"
+  runner=()
+  case "$harness" in
+    pi)     runner=(pi --mode json -p ${model[@]+"${model[@]}"}) ;;   # JSON events → the --status live readout (todo 20)
+    claude) runner=(claude -p) ;;      # experimental (decision 18): prompt on stdin — banked, unverified here
+    codex)  runner=(codex exec -) ;;   # experimental: '-' reads the prompt on stdin
+    omp)    runner=(omp -p) ;;         # experimental: pi-lineage hypothesis
+    opencode|hermes|cursor|gemini|github-copilot|custom)
+      echo "error: harness '$harness' has no headless dispatch mapping (supported: pi, claude, codex, omp — todo 21)" >&2
+      echo "  remove \"harness\" from <state>/config.json to fall back to pi (absent = pi), or run the prompt by hand" >&2
+      exit 1 ;;
+    *)
+      echo "error: unknown harness '$harness' (want pi | claude | codex | omp | opencode | hermes | cursor | gemini | github-copilot | custom)" >&2
+      exit 1 ;;
+  esac
+  if [ "${runner[0]}" != pi ] && ! command -v "${runner[0]}" >/dev/null 2>&1; then
+    # decision 18's graceful failure: spawn fails → the receipt names the
+    # hand-run command; the dispatch never blocks (exit 1, visible, immediate —
+    # the orchestrator sees the failure, no hang, no silent pi fallback).
+    echo "harness unavailable: ${runner[0]} not found on PATH (experimental harness — best-hypothesis invocation, unverified here; todo 21)" >&2
+    echo "  hand-run: ${runner[*]} < \"$prompt\" > \"${runs}/$id.log\" 2>&1 — then flip the markers by hand (mv \"${runs}/$id.running\" \"${runs}/$id.done\")" >&2
+    echo "  or remove \"harness\" from the config (absent = pi), or install ${runner[0]}" >&2
+    exit 1
+  fi
+  nohup "${runner[@]}" < "$prompt" > "${runs}/$id.log" 2>&1 &
 fi
 pid=$!
 printf '%s\n' "$pid" > "$runs/$id.running"
