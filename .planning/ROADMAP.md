@@ -167,14 +167,14 @@ Plans:
   9. Todos promoted into a phase stay in `todos/pending/` for its life — promote no longer moves them; the phase's CONTEXT header carries the `todos:` linkage; review's ship step moves them to `todos/done/` as its final sweep, with phase 08's own ship moving 14–21 as the inaugural run (todo-lifecycle rework, settled in grilling)
 
 Plans:
-- [ ] 08-01: single-landing-branch law + todo-lifecycle seeding — templates, planner persona, define, todo-promote (todo 14 + lifecycle, decisions 9+17)
-- [ ] 08-02: implement machinery — one phase-end merge, mixed-target refusal, selftest case 20 (todo 14)
-- [ ] 08-03: `review/pr-format.md` + merge-back takeaways PR body (todo 17, decisions 3+10)
-- [ ] 08-04: review ships by composing the PR body + graduating todos pending→done (todo 17 + lifecycle, decisions 10+12+17)
-- [ ] 08-05: bootstrap wizard — themed blocks, skip escape, toggle preambles, gate retirement, harness key (todos 15+18+19)
-- [ ] 08-06: harness-headless dispatch — runs-dir harness query, dispatch spawn mapping, selftest case 21 (todo 21)
-- [ ] 08-07: `scripts/readout.sh` universal live readout wired into `--status` (todo 20)
-- [ ] 08-08: tilde display law across scripts + authored text, selftest case 23 (todo 16)
+- [x] 08-01: single-landing-branch law + todo-lifecycle seeding — templates, planner persona, define, todo-promote (todo 14 + lifecycle, decisions 9+17)
+- [x] 08-02: implement machinery — one phase-end merge, mixed-target refusal, selftest case 20 (todo 14)
+- [x] 08-03: `review/pr-format.md` + merge-back takeaways PR body (todo 17, decisions 3+10)
+- [x] 08-04: review ships by composing the PR body + graduating todos pending→done (todo 17 + lifecycle, decisions 10+12+17)
+- [x] 08-05: bootstrap wizard — themed blocks, skip escape, toggle preambles, gate retirement, harness key (todos 15+18+19)
+- [x] 08-06: harness-headless dispatch — runs-dir harness query, dispatch spawn mapping, selftest case 21 (todo 21)
+- [x] 08-07: `scripts/readout.sh` universal live readout wired into `--status` (todo 20)
+- [x] 08-08: tilde display law across scripts + authored text, selftest case 23 (todo 16)
 
 ## Progress
 

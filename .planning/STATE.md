@@ -1,12 +1,12 @@
 ---
-next_action: /skill:implement
-progress: planned
+next_action: /skill:review
+progress: executed
 ---
 
 # State
 
-**Phase:** 08 suite-polish-sweep — planned — 18 decisions · research done · 8 plans in 8 waves (serial chain, all `target: master`)
-**Next:** `/skill:implement` to run wave 1 (08-01) — in a fresh session
+**Phase:** 08 suite-polish-sweep — executed — 8 plans sequential on one branch, PR #105 open (landing branch master); awaiting review
+**Next:** `/skill:review` to verify coverage and ship — in a fresh session
 **Note:** phase 08's own ship graduates todos 14–21 (inaugural todo sweep); first archive offer fires at phase 10's ship (7 shipped, cadence 5)
 
 <!--
