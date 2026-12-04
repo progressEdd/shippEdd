@@ -13,16 +13,16 @@ All paths below are relative to this skill's folder (`templates/`, `personas/`, 
 ## Ground rules
 
 1. **Detect, never ask** — anything readable from the repo is a fact. Only genuinely undetectable preferences become questions. (One exception: the harness question in step 3b is asked every run — wired-dir evidence may set its recommendation, never replace it.)
-2. **One question at a time**, grilling-style but short. Every question uses exactly this format:
+2. **Themed blocks, max 5 questions per turn** (todo 15). Questions are grouped by kind — state dir, harness & personas, toggles, run placement & disposition, tiers & git, GitHub mirror — and asked as numbered multi-question turns of at most 5. Announce each block first: `Block <k> of <K> — questions <a>–<b> of <N> (<theme>)`, a running count so the user always knows where they are. Every question uses exactly this format:
 
    ```
-   ❓ <question>
+   ❓ Q<k>.<n> — <question>
      ➡️ 1. <recommended answer>
        2. <option>
        3. <option>
    ```
 
-   The ➡️ line is your recommendation; the user may answer by number or free text.
+   The ➡️ line is your recommendation; the user may answer by number ("Q2.1: 1") or free text. Follow-ups (a custom path, a differing persona) extend the current block's theme; a block that would exceed 5 questions splits its remainder into the block's next turn, same theme, same count. The skip-the-wizard escape (offered after step 1) resolves every question to its ➡️ recommendation instead of asking.
 3. **Zero side effects before the confirmation gate** — everything above the gate is reading and asking. No file is created, modified, or committed until the user approves the complete write list (see *Confirmation gate*).
 4. **Repair, never overwrite** — existing files are read and left alone. Templates fill gaps only; `<placeholders>` inside an existing file belong to its author.
 5. **Absent = default** — write config only for non-default choices (see *Persistence rules*).
@@ -46,7 +46,30 @@ Gather all of this quietly before asking anything:
 - **Worktree topology**: `git worktree list --porcelain` — count the linked worktrees (entries after the first), and note the common folder of the first linked one (its dirname — e.g. `02-worktrees/`). Zero linked worktrees = worktree-less repo.
 - **`AGENTS.md`**: exists? already contains a `## Workflow` heading?
 
-Report a two-line summary of what you found (repo type, existing state, gh availability), then move to step 2. If this is a **rerun** (state markers already exist), jump to *Rerun behavior* instead of the fresh wizard.
+Report a two-line summary of what you found (repo type, existing state, gh availability), then — for a fresh wizard — put the whole interview up front and offer the escape (todo 15):
+
+**Block map** — setup asks ~N questions in 6 themed blocks: ① state dir (1–3) · ② harness & personas (1–3) · ③ workflow toggles (1–3) · ④ run placement & disposition (2–4) · ⑤ model tiers & git (2) · ⑥ GitHub mirror (1–4). (N is your real count from the detection facts — the numbers above are the ceiling; a block skipped by detection never fires its questions.)
+
+```
+❓ Q1.0 — Run setup how?
+  ➡️ 1. ask me — themed blocks of up to 5 questions, recommended answers pre-marked
+    2. skip the wizard — apply every recommended default, show me what was applied, point me at the docs
+```
+
+On **skip** (decision 13): no further questions are asked — every question resolves to its ➡️ recommendation (state dir `.planning` or the detected markers' recommendation; harness = step 1's wired-dir recommendation, pi on a fresh repo; toggles = recommended; placement = the detection's ➡️; disposition `pr`; tiers = defaults; git = commit; mirror = off). Walk steps 2–7 collecting those resolutions silently, then show the confirmation gate with the complete write list (ground rule 3 still holds — zero side effects before the gate), execute it, and show the applied summary:
+
+```
+Setup applied (wizard skipped — every recommended default):
+  state dir  <dir>
+  harness    <harness> — personas wired to <dir>
+  toggles    research ON · UI phase OFF
+  runs       <placement default>
+  git        state dir committed
+  mirror     off
+Change anything anytime: the Configuration reference in .agents/skills/shippEdd/bootstrap/README.md — or rerun /skill:bootstrap and change a single setting.
+```
+
+Then move to step 2. If this is a **rerun** (state markers already exist), jump to *Rerun behavior* instead of the fresh wizard.
 
 ## Step 2 — STATE DIR
 
