@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# shippEdd merge-back, per-target (EXEC-07 as revised by AUTO-04/AUTO-05).
-# Orchestrator-owned merge of the phase's ONE agent branch for the named
-# target into that target branch, in the target's own checkout. Validates the
+# shippEdd merge-back, phase-end (EXEC-07 as revised by AUTO-04/AUTO-05 and
+# phase 08 todo 14). Orchestrator-owned merge of the phase's ONE agent
+# branch into the named target — the phase's landing branch — in the
+# target's own checkout, run ONCE at phase end (no mid-loop merges). Validates the
 # recorded fork base before the merge — drift or conflict halts with a
 # handoff naming every stranded artifact; nothing is silently resolved.
 # Attempts are bounded (2 retries / 3 per agent-branch generation, AUTO-04),
@@ -31,6 +32,21 @@ checkout_of() {  # path of the worktree holding branch $target, or empty
     /^branch /   { bra = substr($0, 8) }
     bra == want && !det { print wt; exit }
   '
+}
+
+takeaways() {  # todo 17, decision 10: the PR's initial body — mechanical SUMMARY-derived
+  # dump (per-plan title, one-liner, Accomplishments bullets). Judgment is
+  # review's: its ship step composes the final body per pr-format.md.
+  local f
+  for f in "$root/$state/phases/$nn-$slug"/[0-9]*-SUMMARY.md; do
+    [ -f "$f" ] || continue
+    awk '
+      /^# Plan .* Summary/ { printf "### %s\n\n", substr($0, 3); getline; while ($0 ~ /^[[:space:]]*$/) getline; print; print ""; inacc = 0; next }
+      /^## Accomplishments/ { inacc = 1; next }
+      inacc && /^## / { inacc = 0 }
+      inacc && NF { printf "- %s\n", $0 }
+    ' "$f"
+  done
 }
 
 git rev-parse --verify --quiet "refs/heads/$target" >/dev/null \
@@ -133,7 +149,11 @@ if [ "$disposition" = pr ]; then
     exit 0
   fi
   git push "$remote" "$agent" || pr_fallback "git push to $remote failed"
-  body="shippEdd merge-back opened this PR (disposition: pr). Agent branch \`$agent\`, forked from \`$target\` at $(git rev-parse --short "$fork_base")."
+  body="shippEdd merge-back opened this PR (disposition: pr) — the phase's single landing PR. Agent branch \`$agent\`, forked from \`$target\` at $(git rev-parse --short "$fork_base"). Mechanical takeaways from the phase's SUMMARYs below; review's ship step composes the final body per .agents/skills/shippEdd/review/pr-format.md (todo 17).
+
+## Takeaways (from the phase's SUMMARYs)
+
+$(takeaways)"
   if [ -x "$mirror" ]; then
     if closes="$(bash "$mirror" "$state" "$nn" "$slug" pr-body "$target" 2>/dev/null)" && [ -n "$closes" ]; then
       body="$body
@@ -151,7 +171,7 @@ $closes"
       || { echo "HALT: worktree $agent_wt is not clean to remove — inspect it, remove it manually, then delete branch $agent" >&2; exit 1; }
     git worktree prune
   fi
-  echo "PR $url — branch $agent pushed to $remote (disposition: pr); worktree removed; branch kept (PR head)"
+  echo "PR $url — branch $agent pushed to $remote (disposition: pr); worktree removed; branch kept (PR head); single landing PR — review composes the final body at ship"
   exit 0
 fi
 if [ "$mode" = branch ]; then
