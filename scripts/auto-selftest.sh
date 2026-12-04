@@ -99,9 +99,13 @@ key-decisions: []
 deviations: none
 ---
 
-# $id SUMMARY (synthetic)
+# Plan $id Summary: synthetic executor work
 
 One synthetic commit on the per-target agent branch.
+
+## Accomplishments
+
+- fake-$id.txt lands on the agent branch
 EOF2
 mv "$runmark" "${runmark%.running}.done"
 echo "## EXECUTION COMPLETE"
@@ -576,6 +580,11 @@ printf '%s' "$mb" | grep -qF 'PR https://github.com/o/r/pull/99' \
   && grep -qF 'Closes #' "$tmp/fakegh/last-pr-body" \
   && ok "merge-back PR body carries the Closes keywords for prod's open plan issues" \
   || bad "PR body missing keywords rc=$mbrc body=$(cat "$tmp/fakegh/last-pr-body" 2>/dev/null)"
+grep -qF '## Takeaways (from the phase' "$tmp/fakegh/last-pr-body" \
+  && grep -qF '### Plan 09-07 Summary: synthetic executor work' "$tmp/fakegh/last-pr-body" \
+  && grep -qF -- '- fake-09-07.txt lands on the agent branch' "$tmp/fakegh/last-pr-body" \
+  && ok "PR body carries the mechanical takeaways dump (todo 17, decision 10)" \
+  || bad "takeaways missing from PR body: $(cat "$tmp/fakegh/last-pr-body" 2>/dev/null)"
 git worktree remove "$tmp/agent/09-demo/prod" 2>/dev/null || true
 git branch -D agent/09-demo/prod 2>/dev/null || true
 
