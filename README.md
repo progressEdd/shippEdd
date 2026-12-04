@@ -16,26 +16,30 @@ A phase-loop workflow for your AI coding agent: work travels an explicit, verifi
 | `/skill:todo` | The intake valve — bank stray work mid-anything; promote the pile to a phase later. |
 | `/skill:wayfind` | Lost? Reads the state off disk and hands you position, run board, and the one command to type. |
 
-Two laws hold the loop together:
-
-- **Explicit only** — phases advance only via the skills; nothing auto-fires. Every skill ends by naming the next command, and you run it in a fresh session.
-- **Products are truth** — nothing load-bearing lives in the conversation. Decisions sit in the phase's `CONTEXT.md`, execution in its `SUMMARY`s, verification in `VERIFICATION.md`; `STATE.md` frontmatter is the machine-read router. A summary that says "done" proves nothing — the verify run is the artifact.
-
 ## The flow
 
-```mermaid
-flowchart TD
-    BOOT["/skill:bootstrap — once per repo"] --> DEFINE
-    subgraph LOOP["the phase loop — one roadmap phase per lap"]
-        DEFINE["/skill:define — grill → CONTEXT.md → plans"] --> IMPL["/skill:implement — unattended execution → SUMMARYs"]
-        IMPL --> REV["/skill:review — fresh-context verify → VERIFICATION.md"]
-        REV -- "gaps → fix plans" --> IMPL
-        REV -- "verdict green" --> SHIP["ship — PR body, todo graduation, roadmap tick"]
-    end
-    SHIP --> MERGE["you merge the PR — the final gate"]
-    MERGE -- "next phase" --> DEFINE
-    TODO["/skill:todo — bank stray work"] -. promote .-> DEFINE
-    WAY["/skill:wayfind — where am I?"] -.-> LOOP
+```text
+ /skill:bootstrap — once per repo
+ │
+ ▼
+ /skill:define — grill → CONTEXT.md → plans
+ │
+ ▼
+ /skill:implement — unattended execution → SUMMARYs
+ │                                                       ▲
+ ▼                                                       │  gaps → fix plans (FX)
+ /skill:review — fresh-context verify → VERIFICATION.md ─┘
+ │ verdict green
+ ▼
+ ship — PR body, todo graduation, roadmap tick
+ │
+ ▼
+ you merge the PR — the final gate
+ │
+ └── next phase ──► /skill:define
+
+ side valves: /skill:todo — bank stray work, promote it to a phase later
+              /skill:wayfind — lost? position, run board, the next command
 ```
 
 The same loop as a numbered sequence — every step is a fresh session, and each skill ends by naming the next command:
