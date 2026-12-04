@@ -1,13 +1,13 @@
 ---
-next_action: /skill:define
-progress: shipped
+next_action: /skill:implement
+progress: planned
 ---
 
 # State
 
-**Phase:** 07 suite-refinements — shipped — VERIFICATION PASSED 4/4 todos · 9/9 decisions · 8/8 verifies · no gaps
-**Next:** roadmap complete — `/skill:todo` to bank what comes next, or `/skill:define` to mint Phase 08 from a one-line intent
-**Note:** first archive offer fires at phase 10's ship (7 shipped, cadence 5)
+**Phase:** 08 suite-polish-sweep — planned — 18 decisions · research done · 8 plans in 8 waves (serial chain, all `target: master`)
+**Next:** `/skill:implement` to run wave 1 (08-01) — in a fresh session
+**Note:** phase 08's own ship graduates todos 14–21 (inaugural todo sweep); first archive offer fires at phase 10's ship (7 shipped, cadence 5)
 
 <!--
 STATE.md is the router surface. The frontmatter (next_action, progress) is the

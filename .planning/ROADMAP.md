@@ -6,7 +6,7 @@
 
 ## Next up
 
-**none — roadmap complete**
+**Phase 08: suite-polish-sweep** — in `/skill:define` (grilling → research → plans)
 
 ## Phases
 
@@ -17,6 +17,7 @@
 - [x] **Phase 05: dispatcher-consolidation** — todos 08 + 09 land plus the grilled expansion: suite-root shared scripts, config-driven worktree-aware run placement, PR-by-default disposition, oracle readout — no more `.planning/runs/`
 - [x] **Phase 06: github-mirror** — decisions captured as GitHub issues/sub-issues via `gh` (opt-in); plans ship as PRs that close their issues; builds on 05's config + `gh` groundwork
 - [x] **Phase 07: suite-refinements** — deliver the 4 promoted todos: planning archive pruning (10), shared run watcher (11), disposition-gated ship PR offer (12), mirror-ship live shape + jq-free helper (13)
+- [ ] **Phase 08: suite-polish-sweep** — deliver the 8 promoted todos: one-branch-one-PR phase flow (14), batched bootstrap questions (15), tilde-path shorthand (16), PR-body submission instructions (17), toggle defaults (18), toggle explanations (19), dispatch --status live readout (20), harness-headless dispatch (21) — plus the todo-lifecycle handoff: review's ship sweep moves promoted todos pending → done
 
 ## Phase details
 
@@ -148,6 +149,32 @@ Plans:
 - [x] 07-02: review ship step — disposition+change-scope-gated PR offer (todo 12) + cadence-gated RELEASES.md archive offer with era-aware SHA chain (todo 10) + runs-dir.sh archive-cadence query (D1, D5, D6, D8)
 - [x] 07-03: shared scripts/watch-run.sh engine (plan|research|verify) + thin watch-wave.sh wrapper + define/review watcher prose + selftest case 19 (todo 11, D7)
 - [x] 07-04: vendored refresh on progressEdd — squash-merge + byte-parity + straggler sweep + required 19-case selftest on bare PATH
+
+### Phase 08: suite-polish-sweep
+
+- **Goal:** deliver the 8 promoted todos (14–21) — one-branch-one-PR phase flow, batched-and-explained bootstrap setup, tilde-path shorthand, mattpocock PR-body instructions, retired UI-safety gate, dispatch `--status` live readout, harness-headless dispatch — plus the todo-lifecycle handoff: review's ship sweep moves promoted todos pending → done
+- **Depends on:** nothing
+- **Requirements:** none recorded — promoted from todos
+- **Success criteria** (what must be TRUE) — seeded from the todos, refined by grilling:
+  1. A phase accumulates all its work on one branch and opens a single PR at phase end into a phase-declared landing branch — no mid-loop per-target merges; the vendored refresh leaves the phase loop entirely, carried later by a manual subtree pull with no new machinery; mixed-target plans are rejected with a visible error (todo 14)
+  2. Bootstrap's setup wizard batches its questions into themed blocks (max 5 per block) with a running count, and offers a skip-the-wizard escape that writes the recommended defaults, shows a summary of what was applied, and points at the docs (todo 15)
+  3. Every home-directory path in prompts and outputs is written `~/…`, never `/home/<user>/…` — authored text and displayed output across SKILL.md prose, script echoes/receipts, personas, templates, READMEs (todo 16)
+  4. PRs follow the mattpocock body shape (Summary / Evidence / Merge Danger) via a `review/`-local instructions file — merge-back dumps mechanical takeaways as the single PR's opening body, review's ship step composes the final body by editing that PR, the user's merge is the final gate; no new `pr` skill (todo 17)
+  5. `workflow.ui_safety_gate` retires: bootstrap stops writing it, existing keys are silently ignored with a config comment/note, README documents the retirement; research stays ON by default (todo 18)
+  6. The bootstrap toggles question carries a one-breath per-toggle preamble (what + why) above the canonical question block, on the combo and customize paths (todo 19)
+  7. `dispatch.sh --status` prints a universal subagent-style live readout per dispatched run — task, rolling tool-call log, turns/tokens/ctx/$/model footer — rendered for every harness, with collection respecting each harness's headless mode (todo 20)
+  8. `dispatch.sh` spawns executors headlessly per a first-class harness key in config (pi `--print`, claude `-p`, codex `exec`, …) — marker/log/PID contract unchanged, env hook stays for selftest (todo 21)
+  9. Todos promoted into a phase stay in `todos/pending/` for its life — promote no longer moves them; the phase's CONTEXT header carries the `todos:` linkage; review's ship step moves them to `todos/done/` as its final sweep, with phase 08's own ship moving 14–21 as the inaugural run (todo-lifecycle rework, settled in grilling)
+
+Plans:
+- [ ] 08-01: single-landing-branch law + todo-lifecycle seeding — templates, planner persona, define, todo-promote (todo 14 + lifecycle, decisions 9+17)
+- [ ] 08-02: implement machinery — one phase-end merge, mixed-target refusal, selftest case 20 (todo 14)
+- [ ] 08-03: `review/pr-format.md` + merge-back takeaways PR body (todo 17, decisions 3+10)
+- [ ] 08-04: review ships by composing the PR body + graduating todos pending→done (todo 17 + lifecycle, decisions 10+12+17)
+- [ ] 08-05: bootstrap wizard — themed blocks, skip escape, toggle preambles, gate retirement, harness key (todos 15+18+19)
+- [ ] 08-06: harness-headless dispatch — runs-dir harness query, dispatch spawn mapping, selftest case 21 (todo 21)
+- [ ] 08-07: `scripts/readout.sh` universal live readout wired into `--status` (todo 20)
+- [ ] 08-08: tilde display law across scripts + authored text, selftest case 23 (todo 16)
 
 ## Progress
 
