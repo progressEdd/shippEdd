@@ -73,7 +73,7 @@ Template source: `.agents/skills/shippEdd/bootstrap/templates/` (repo-relative �
 
 Replace every `NN` / `<NN-slug>` placeholder in the copied name and contents with the phase's number and slug. Nothing else is scaffolded — every other phase artifact is written on demand by the agent that produces it, straight from the same `<templates>/` source: `NN-RESEARCH.md` by the researcher (step 4), `NN-0N-PLAN.md` by the planner (step 6), `NN-0N-SUMMARY.md` by each executor (`/skill:implement`), `VERIFICATION.md` by the verifier (`/skill:review`). A file that already exists in the phase folder is left untouched (repair, never overwrite).
 
-Fill the CONTEXT header now: phase goal in one sentence (from ROADMAP's phase details, or leave for grilling to settle if blank) and today's date.
+Fill the CONTEXT header now: phase goal in one sentence (from ROADMAP's phase details, or leave for grilling to settle if blank), today's date, and the **Landing branch** line — the phase's single landing branch, `master` unless grilling settles otherwise (a non-default landing branch is recorded in the decisions table like any other decision; the planner passes it to every plan). Drop the template's `**Todos:**` line: a fresh grilled phase has no promoted todos — only `/skill:todo --promote` writes that line (a promoted phase's CONTEXT is already seeded and untouched here, per repair-never-overwrite).
 
 ## Step 3 — GRILLING (inlined — never delegate this)
 
@@ -227,12 +227,12 @@ Inputs — read them all before writing:
 - Repo context: <state>/codebase/*.md if present; AGENTS.md if present
 - Requirements: <REQ-IDs from ROADMAP's phase details, or "none recorded">
 
-Rules: write plan files only — never STATE.md or ROADMAP.md. Follow your persona's output contract exactly.
+Rules: write plan files only — never STATE.md or ROADMAP.md. The phase's single landing branch is `<target — the CONTEXT's Landing branch line, default master>`: every plan targets it — never split targets within a phase (one branch, one PR per phase). Follow your persona's output contract exactly.
 ```
 
 What comes back, and what to check:
 
-- One plan file (`<NN>-01-PLAN.md`, `<NN>-02-PLAN.md`, …) per coherent unit of work — vertical slices preferred (one feature cut through all its layers beats a horizontal layer-plan); 2–3 tasks per plan; multiple plans (`01-01`, `01-02`, …) with `wave` + `depends_on` + `target` computed across them (`target` = the branch the plan's executor forks from and merges back into; `master` unless the phase says otherwise).
+- One plan file (`<NN>-01-PLAN.md`, `<NN>-02-PLAN.md`, …) per coherent unit of work — vertical slices preferred (one feature cut through all its layers beats a horizontal layer-plan); 2–3 tasks per plan; multiple plans (`01-01`, `01-02`, …) with `wave` + `depends_on` + `target` computed across them (`target` = the phase's ONE landing branch, identical on every plan; `master` unless the phase says otherwise — a split is a rewrite, never a patch).
 - Task blocks with concrete identifiers — exact files, actions, runnable verify commands. Vagueness goes back for a rewrite, not a patch from you.
 
 If the planner reports `## PLAN BLOCKED` (missing decisions, contradictory inputs), put each gap to the user in the question format, record answers in CONTEXT.md, and redispatch. Never edit plan substance yourself — edits go back to the planner.

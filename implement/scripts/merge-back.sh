@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# shippEdd merge-back, per-target (EXEC-07 as revised by AUTO-04/AUTO-05).
-# Orchestrator-owned merge of the phase's ONE agent branch for the named
-# target into that target branch, in the target's own checkout. Validates the
+# shippEdd merge-back, phase-end (EXEC-07 as revised by AUTO-04/AUTO-05 and
+# phase 08 todo 14). Orchestrator-owned merge of the phase's ONE agent
+# branch into the named target — the phase's landing branch — in the
+# target's own checkout, run ONCE at phase end (no mid-loop merges). Validates the
 # recorded fork base before the merge — drift or conflict halts with a
 # handoff naming every stranded artifact; nothing is silently resolved.
 # Attempts are bounded (2 retries / 3 per agent-branch generation, AUTO-04),
@@ -23,6 +24,7 @@ tgt_dir="$("$shared/runs-dir.sh" home)/$nn-$slug/$target"
 mode="$("$shared/runs-dir.sh" mode)"
 disposition="$("$shared/runs-dir.sh" disposition)"
 mirror="$shared/gh-mirror.sh"   # MIR-06: closing keywords + guarded close (never-block; absent = no-op)
+disp() { printf '%s' "${1/#"$HOME"/\~}"; }   # todo 16: home-dir paths render ~/…
 
 checkout_of() {  # path of the worktree holding branch $target, or empty
   git worktree list --porcelain | awk -v want="refs/heads/$target" '
@@ -31,6 +33,21 @@ checkout_of() {  # path of the worktree holding branch $target, or empty
     /^branch /   { bra = substr($0, 8) }
     bra == want && !det { print wt; exit }
   '
+}
+
+takeaways() {  # todo 17, decision 10: the PR's initial body — mechanical SUMMARY-derived
+  # dump (per-plan title, one-liner, Accomplishments bullets). Judgment is
+  # review's: its ship step composes the final body per pr-format.md.
+  local f
+  for f in "$root/$state/phases/$nn-$slug"/[0-9]*-SUMMARY.md; do
+    [ -f "$f" ] || continue
+    awk '
+      /^# Plan .* Summary/ { printf "### %s\n\n", substr($0, 3); getline; while ($0 ~ /^[[:space:]]*$/) getline; print; print ""; inacc = 0; next }
+      /^## Accomplishments/ { inacc = 1; next }
+      inacc && /^## / { inacc = 0 }
+      inacc && NF { printf "- %s\n", $0 }
+    ' "$f"
+  done
 }
 
 git rev-parse --verify --quiet "refs/heads/$target" >/dev/null \
@@ -76,12 +93,12 @@ else
   [ -z "$(git -C "$wt" status --porcelain 2>/dev/null)" ] || { echo "HALT: target checkout '$wt' is dirty — commit or stash it first" >&2; exit 1; }
 fi
 [ -f "$tgt_dir/fork-base" ] || { echo "HALT: fork base not recorded at $tgt_dir/fork-base (tmp wiped?); merge-base($agent,$target) = $(git merge-base "$agent" "$target" | cut -c1-7) — record it there to proceed" >&2; exit 1; }
-echo "precheck $nn-$slug/$target → $target (checkout ${wt#"$root"/})"
+echo "precheck $nn-$slug/$target → $target (checkout $(disp "${wt#"$root"/}"))"
 
 fork_base="$(cat "$tgt_dir/fork-base")"
 mb="$(git merge-base "$agent" "$target")"
 if [ "$mb" != "$fork_base" ]; then
-  echo "DRIFT: $agent stranded — forked at $(git rev-parse --short "$fork_base"), but merge-base with $target is $(git rev-parse --short "$mb"); worktree ${agent_wt:-$tgt_dir} (agent branch checkout) left in place. Recover: inspect $agent, then either re-record $tgt_dir/fork-base (if $target's advance is legitimate) or re-plan the slice." >&2
+  echo "DRIFT: $agent stranded — forked at $(git rev-parse --short "$fork_base"), but merge-base with $target is $(git rev-parse --short "$mb"); worktree $(disp "${agent_wt:-$tgt_dir}") (agent branch checkout) left in place. Recover: inspect $agent, then either re-record $tgt_dir/fork-base (if $target's advance is legitimate) or re-plan the slice." >&2
   exit 1
 fi
 
@@ -101,7 +118,7 @@ if [ "$disposition" = pr ]; then
       exit 0
     fi
     echo "PR unavailable: $why (disposition: pr) — nothing merged, nothing deleted"
-    echo "  branch $agent stays${agent_wt:+ (worktree $agent_wt left in place)}"
+    echo "  branch $agent stays${agent_wt:+ (worktree $(disp "$agent_wt") left in place)}"
     echo "  options: open the PR by hand — git push ${remote:-<remote>} $agent && gh pr create --base $target --head $agent"
     echo "           or set \"disposition\": \"auto-merge\" in $state/config.json and re-run merge-back"
     exit 0
@@ -133,7 +150,11 @@ if [ "$disposition" = pr ]; then
     exit 0
   fi
   git push "$remote" "$agent" || pr_fallback "git push to $remote failed"
-  body="shippEdd merge-back opened this PR (disposition: pr). Agent branch \`$agent\`, forked from \`$target\` at $(git rev-parse --short "$fork_base")."
+  body="shippEdd merge-back opened this PR (disposition: pr) — the phase's single landing PR. Agent branch \`$agent\`, forked from \`$target\` at $(git rev-parse --short "$fork_base"). Mechanical takeaways from the phase's SUMMARYs below; review's ship step composes the final body per .agents/skills/shippEdd/review/pr-format.md (todo 17).
+
+## Takeaways (from the phase's SUMMARYs)
+
+$(takeaways)"
   if [ -x "$mirror" ]; then
     if closes="$(bash "$mirror" "$state" "$nn" "$slug" pr-body "$target" 2>/dev/null)" && [ -n "$closes" ]; then
       body="$body
@@ -151,7 +172,7 @@ $closes"
       || { echo "HALT: worktree $agent_wt is not clean to remove — inspect it, remove it manually, then delete branch $agent" >&2; exit 1; }
     git worktree prune
   fi
-  echo "PR $url — branch $agent pushed to $remote (disposition: pr); worktree removed; branch kept (PR head)"
+  echo "PR $url — branch $agent pushed to $remote (disposition: pr); worktree removed; branch kept (PR head); single landing PR — review composes the final body at ship"
   exit 0
 fi
 if [ "$mode" = branch ]; then
@@ -163,7 +184,7 @@ if ! git -C "$wt" merge --no-ff --no-edit "$agent" -m "merge($nn-$slug/$target):
   if [ "$mode" = branch ]; then
     git -C "$wt" checkout --quiet "$agent"   # restore the stranded branch's checkout
   fi
-  echo "CONFLICT: $agent stranded — worktree ${agent_wt:-$tgt_dir} (agent branch checkout), target $target. Recover: merge $agent into $target by hand in $wt, or resolve the collision and re-dispatch the plan." >&2
+  echo "CONFLICT: $agent stranded — worktree $(disp "${agent_wt:-$tgt_dir}") (agent branch checkout), target $target. Recover: merge $agent into $target by hand in $wt, or resolve the collision and re-dispatch the plan." >&2
   exit 1
 fi
 if [ -n "$agent_wt" ]; then
