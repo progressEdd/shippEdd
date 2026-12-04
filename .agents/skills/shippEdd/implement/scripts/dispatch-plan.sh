@@ -17,6 +17,9 @@
 # per-target worktree/branch is reused so the executor verifies and continues
 # prior work, never redoes it. --fix-instructions <file> (recovery
 # dispatches): its content is appended to the executor prompt verbatim.
+#
+# Single landing branch (phase 08, todo 14): dispatch-plan refuses a phase
+# whose plan files disagree on target — one branch, one PR per phase.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -54,6 +57,18 @@ mode="$("$shared/runs-dir.sh" mode)"          # work context: worktrees | branch
 
 case "$plan" in /*) ;; *) plan="$PWD/$plan" ;; esac
 [ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 1; }
+# Single landing branch (phase 08, todo 14): every plan of a phase targets
+# ONE branch. A mixed-target phase is refused visibly — never silently
+# honored; the refusal burns no attempt and creates no worktree/branch.
+phase_target="$target"
+for pf in "$phase_dir"/[0-9]*-PLAN.md; do
+  [ -f "$pf" ] || continue
+  t="$(sed -n 's/^target:[[:space:]]*//p' "$pf" | head -n1)"; [ -z "$t" ] && t=master
+  if [ "$t" != "$phase_target" ]; then
+    echo "REFUSED: phase $slug_dir is mixed-target — plan $(basename "${pf%-PLAN.md}") targets '$t', this dispatch targets '$phase_target'; a phase accumulates on ONE landing branch and opens ONE PR (todo 14). Re-plan: align every plan's target frontmatter" >&2
+    exit 1
+  fi
+done
 git rev-parse --verify --quiet "refs/heads/$target" >/dev/null \
   || { echo "no such target branch: $target" >&2; exit 1; }
 [ -f "$persona" ] || { echo "no executor persona at: $persona" >&2; exit 1; }
@@ -236,13 +251,14 @@ prompt="$run_dir/$id.prompt.md"
   echo "Your final message must end with the sentinel: ## EXECUTION COMPLETE (or ## EXECUTION BLOCKED)"
 } > "$prompt"
 
+disp() { printf '%s' "${1/#"$HOME"/\~}"; }   # todo 16: home-dir paths render ~/…
 printf '%s  attempt %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$attempt_no" >> "$run_dir/attempts"
 printf '%s\n' "$target" > "$run_dir/$id.target"
 
 "$shared/dispatch.sh" "$id" "$prompt" --state-dir "$run_dir" ${model[@]+"${model[@]}"}
 if [ "$mode" = branch ]; then
-  printf 'worktree %s (main checkout, branch mode)\n' "$root"
+  printf 'worktree %s (main checkout, branch mode)\n' "$(disp "$root")"
 else
-  printf 'worktree %s (%s)\n' "${agent_wt:-$tgt_wt}" "$fork_note"
+  printf 'worktree %s (%s)\n' "$(disp "${agent_wt:-$tgt_wt}")" "$fork_note"
 fi
 printf 'attempt %s/3\n' "$attempt_no"
