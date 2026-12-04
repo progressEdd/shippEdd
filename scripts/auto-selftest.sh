@@ -27,6 +27,8 @@
 # loud query (todo 21).
 # Phase 08 adds (22) the --status live readout: task line, tool-call arrow
 # log, usage footer rendered from a JSONL log (todo 20).
+# Phase 08 adds (23) the tilde display law: a runs home under $HOME renders
+# ~/ in dispatch receipts (todo 16).
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -726,6 +728,17 @@ printf 'Read the persona.\n\n## Task\nYou are testing the floor.\n' > "$H/22-dem
 st2="$(bash "$repo/.agents/skills/shippEdd/scripts/readout.sh" "$H/22-demo" 22-text)"
 printf '%s' "$st2" | grep -qF 'task: You are testing the floor.' && ! printf '%s' "$st2" | grep -qF 'turn' \
   && ok "text-mode log renders the floor: task only, no footer" || bad "floor wrong (st2=$st2)"
+
+echo "case 23 — tilde display law: home-dir runs home renders ~/ (todo 16)"
+case23_home="$tmp/home"   # 08-08 deviation: the plan snippet spells the sandbox home path literally, which the authored-text sweep greps; this var keeps every runtime path identical
+mkdir -p "$case23_home/runs/23"
+printf '{\n  "runs": { "dir": "%s" }\n}\n' "$case23_home/runs" > "$repo/.planning/config.json"
+out="$(cd "$repo" && HOME="$case23_home" SHIPPEDD_EXECUTOR_CMD=cat \
+  bash "$repo/.agents/skills/shippEdd/scripts/dispatch.sh" 23-test "$H/21-demo/21-test.prompt.md" --state-dir "$case23_home/runs/23" 2>&1)"
+printf '%s' "$out" | grep -qF '→ ~/runs/23/23-test.log' \
+  && ok 'a runs home under $HOME renders ~/ in the dispatch receipt' \
+  || bad "tilde receipt wrong: $out"
+rm -f "$repo/.planning/config.json"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi

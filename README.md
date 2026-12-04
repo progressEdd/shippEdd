@@ -29,7 +29,7 @@ git subtree push --prefix=.agents/skills/shippEdd https://github.com/progressEdd
 
 ## Configuration reference
 
-Every shippEdd config key — workflow toggles, run placement, merge-back disposition, and the opt-in GitHub mirror (`github.*`) — is documented in one place: [`bootstrap/README.md`](bootstrap/README.md#configuration-reference). Absent keys mean documented defaults; two exceptions are noted there (`workflow.ui_phase` is always written at setup, and `github.mirror` is opt-in — absent means off).
+Every shippEdd config key — workflow toggles, run placement, merge-back disposition, and the opt-in GitHub mirror (`github.*`) — is documented in one place: [`bootstrap/README.md`](bootstrap/README.md#configuration-reference). Absent keys mean documented defaults; two exceptions are noted there (`workflow.ui_phase` is always written at setup, and `github.mirror` is opt-in — absent means off). Path display in receipts and `--status`: repo-relative inside the repo, `~/…` for paths under your home directory, absolute elsewhere — `runs.absolute_paths` opts into absolute (todo 16).
 
 ## Fresh sessions at every handoff
 
