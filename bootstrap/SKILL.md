@@ -170,13 +170,33 @@ If this skill folder has no `personas/` (a hand-rolled install), report "persona
 
 ## Step 4 — TOGGLES
 
-One question, recommended combo first:
+One breath before the question (todo 19): **research** runs background research during `/skill:define` — recommended ON because it fills the phase's factual gaps cheaply while you grill. **UI phase** adds a UI-spec grilling round per phase — recommended OFF for repos whose phases ship no UI worth specifying. (The old `ui_safety_gate` is retired: it was declared but never consumed — UI safety is the confirmation every grilling round already ends with.)
+
 ```
 ❓ Workflow toggles — go with the recommended set?
-  ➡️ 1. recommended: research ON · UI phase OFF · UI safety gate ON
+  ➡️ 1. recommended: research ON · UI phase OFF
     2. customize (I'll then ask one toggle at a time)
 ```
-Chosen values are written explicitly to `<state>/config.json` → `workflow`. (Convention: any key *absent* from config means **enabled** — but `ui_phase` defaults to off at setup, so it is always written explicitly.)
+
+**Customize** — one toggle at a time, each with the same one-breath preamble above its own question:
+
+One breath: research runs background research during `/skill:define` — ON fills the phase's factual gaps cheaply while you grill.
+
+```
+❓ research — background research during /skill:define?
+  ➡️ 1. ON (recommended)
+    2. OFF
+```
+
+One breath: UI phase adds a UI-spec grilling round per phase — OFF skips it for repos with no UI to specify.
+
+```
+❓ ui_phase — UI-spec grilling round per phase?
+  ➡️ 1. OFF (recommended)
+    2. ON
+```
+
+Chosen values are written explicitly to `<state>/config.json` → `workflow` (`research`, `ui_phase` — never `ui_safety_gate`: retired in phase 08, todo 18; existing configs' stale keys are ignored, and the rerun repair adds a retirement note). (Convention: any key *absent* from config means **enabled** — but `ui_phase` defaults to off at setup, so it is always written explicitly.)
 
 ## Step 4b — RUN PLACEMENT & DISPOSITION
 
