@@ -22,6 +22,9 @@
 # Phase 08 adds (20) the single-landing-branch law: 09-demo fixtures unified
 # to one target, the trunk DRIFT drill relocated to 12-drift, and a
 # mixed-target phase refused visibly (todo 14).
+# Phase 08 adds (21) harness-headless dispatch: absent=pi, JSON-mode spawn
+# interception, experimental-missing and no-mapping refusals, corrupt-config
+# loud query (todo 21).
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -652,6 +655,46 @@ else
 fi
 [ -d "$TMPDIR/shippEdd/13-mix/13-01" ] && bad "refusal must create no run state" \
   || ok "no run dir, no attempt burned by the refusal"
+
+echo "case 21 — harness key: absent=pi, JSON-mode spawn, loud refusals (todo 21)"
+D="$repo/.agents/skills/shippEdd/scripts/dispatch.sh"
+h="$(cd "$repo" && bash "$repo/.agents/skills/shippEdd/scripts/runs-dir.sh" harness)"
+[ "$h" = pi ] && ok "absent harness key → pi" || bad "harness=$h (want pi)"
+mkdir -p "$tmp/bin-fake-pi"
+cat > "$tmp/bin-fake-pi/pi" <<'EOF'
+#!/usr/bin/env bash
+echo "pi $*" >> "$PI_CALLS"
+cat > /dev/null
+echo "## FAKE COMPLETE"
+EOF
+chmod +x "$tmp/bin-fake-pi/pi"
+: > "$tmp/pi-calls"
+mkdir -p "$H/21-demo"
+printf 'Read the persona.\n\n## Task\nYou are testing harness dispatch.\n' > "$H/21-demo/21-test.prompt.md"
+run_out="$(cd "$repo" && PATH="$tmp/bin-fake-pi:$PATH" PI_CALLS="$tmp/pi-calls" \
+  bash "$D" 21-test "$H/21-demo/21-test.prompt.md" --state-dir "$H/21-demo")"
+printf '%s' "$run_out" | grep -qF 'dispatched 21-test' \
+  && grep -qF -- '--mode json -p' "$tmp/pi-calls" \
+  && ok "pi resolves and spawns in JSON mode (--mode json -p)" \
+  || bad "pi spawn wrong: out=$run_out calls=$(cat "$tmp/pi-calls")"
+printf '{\n  "harness": "codex"\n}\n' > "$repo/.planning/config.json"
+out="$(cd "$repo" && bash "$D" 21-codex "$H/21-demo/21-test.prompt.md" --state-dir "$H/21-demo" 2>&1)"; rc=$?
+[ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF 'harness unavailable: codex not found' \
+  && ok "experimental harness, missing binary → loud receipt + exit 1 (never a silent pi fallback)" \
+  || bad "codex receipt: rc=$rc out=$out"
+printf '{\n  "harness": "opencode"\n}\n' > "$repo/.planning/config.json"
+out="$(cd "$repo" && bash "$D" 21-oc "$H/21-demo/21-test.prompt.md" --state-dir "$H/21-demo" 2>&1)"; rc=$?
+[ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "error: harness 'opencode' has no headless dispatch mapping" \
+  && ok "no-mapping harness refused loudly" || bad "opencode refusal: rc=$rc out=$out"
+printf '{\n  "harness": "bogus"\n}\n' > "$repo/.planning/config.json"
+out="$(cd "$repo" && bash "$D" 21-bogus "$H/21-demo/21-test.prompt.md" --state-dir "$H/21-demo" 2>&1)"; rc=$?
+[ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "error: unknown harness 'bogus'" \
+  && ok "unknown harness → visible error" || bad "bogus refusal: rc=$rc out=$out"
+printf 'this is not json\n' > "$repo/.planning/config.json"
+out="$(cd "$repo" && bash "$repo/.agents/skills/shippEdd/scripts/runs-dir.sh" harness 2>&1)"; rc=$?
+[ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF 'the harness query refuses to guess' \
+  && ok "corrupt config: harness query fails loud" || bad "corrupt harness: rc=$rc out=$out"
+rm -f "$repo/.planning/config.json"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi
