@@ -1,13 +1,13 @@
 ---
-next_action: /skill:review
-progress: executed
+next_action: /skill:define
+progress: shipped
 ---
 
 # State
 
-**Phase:** 08 suite-polish-sweep — executed — 8 plans sequential on one branch, PR #105 open (landing branch master); awaiting review
-**Next:** `/skill:review` to verify coverage and ship — in a fresh session
-**Note:** phase 08's own ship graduates todos 14–21 (inaugural todo sweep); first archive offer fires at phase 10's ship (7 shipped, cadence 5)
+**Phase:** 08 suite-polish-sweep — shipped — VERIFICATION PASSED (9/9 criteria · 18/18 decisions · 23/23 verifies, zero gaps); PR #105 awaiting the user's merge
+**Next:** roadmap complete — `/skill:todo` to bank what comes next (or `/skill:define` to mint a new phase from a one-line intent), in a fresh session
+**Note:** todos 14–21 graduated pending → done at this ship (inaugural sweep); next archive offer fires at the ship of the 10th phase
 
 <!--
 STATE.md is the router surface. The frontmatter (next_action, progress) is the

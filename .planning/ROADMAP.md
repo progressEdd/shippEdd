@@ -6,7 +6,7 @@
 
 ## Next up
 
-**Phase 08: suite-polish-sweep** — in `/skill:define` (grilling → research → plans)
+**none — roadmap complete**
 
 ## Phases
 
@@ -17,7 +17,7 @@
 - [x] **Phase 05: dispatcher-consolidation** — todos 08 + 09 land plus the grilled expansion: suite-root shared scripts, config-driven worktree-aware run placement, PR-by-default disposition, oracle readout — no more `.planning/runs/`
 - [x] **Phase 06: github-mirror** — decisions captured as GitHub issues/sub-issues via `gh` (opt-in); plans ship as PRs that close their issues; builds on 05's config + `gh` groundwork
 - [x] **Phase 07: suite-refinements** — deliver the 4 promoted todos: planning archive pruning (10), shared run watcher (11), disposition-gated ship PR offer (12), mirror-ship live shape + jq-free helper (13)
-- [ ] **Phase 08: suite-polish-sweep** — deliver the 8 promoted todos: one-branch-one-PR phase flow (14), batched bootstrap questions (15), tilde-path shorthand (16), PR-body submission instructions (17), toggle defaults (18), toggle explanations (19), dispatch --status live readout (20), harness-headless dispatch (21) — plus the todo-lifecycle handoff: review's ship sweep moves promoted todos pending → done
+- [x] **Phase 08: suite-polish-sweep** — deliver the 8 promoted todos: one-branch-one-PR phase flow (14), batched bootstrap questions (15), tilde-path shorthand (16), PR-body submission instructions (17), toggle defaults (18), toggle explanations (19), dispatch --status live readout (20), harness-headless dispatch (21) — plus the todo-lifecycle handoff: review's ship sweep moves promoted todos pending → done
 
 ## Phase details
 
@@ -187,6 +187,7 @@ Plans:
 | 05 `dispatcher-consolidation` | 8/8 | Shipped | 2026-11-18 |
 | 06 `github-mirror` | 6/6 | Shipped | 2026-11-18 |
 | 07 `suite-refinements` | 4/4 | Shipped | 2026-11-19 |
+| 08 `suite-polish-sweep` | 8/8 | Shipped | 2026-12-03 |
 
 <!--
 Conventions:
