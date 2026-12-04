@@ -251,13 +251,14 @@ prompt="$run_dir/$id.prompt.md"
   echo "Your final message must end with the sentinel: ## EXECUTION COMPLETE (or ## EXECUTION BLOCKED)"
 } > "$prompt"
 
+disp() { printf '%s' "${1/#"$HOME"/\~}"; }   # todo 16: home-dir paths render ~/…
 printf '%s  attempt %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$attempt_no" >> "$run_dir/attempts"
 printf '%s\n' "$target" > "$run_dir/$id.target"
 
 "$shared/dispatch.sh" "$id" "$prompt" --state-dir "$run_dir" ${model[@]+"${model[@]}"}
 if [ "$mode" = branch ]; then
-  printf 'worktree %s (main checkout, branch mode)\n' "$root"
+  printf 'worktree %s (main checkout, branch mode)\n' "$(disp "$root")"
 else
-  printf 'worktree %s (%s)\n' "${agent_wt:-$tgt_wt}" "$fork_note"
+  printf 'worktree %s (%s)\n' "$(disp "${agent_wt:-$tgt_wt}")" "$fork_note"
 fi
 printf 'attempt %s/3\n' "$attempt_no"

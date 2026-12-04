@@ -39,9 +39,16 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 default_dir="$("$here/runs-dir.sh" home)"
-disp_path() {  # POL-02 + DISP-03 display law: repo-relative unless runs.absolute_paths
+disp_path() {  # POL-02 + DISP-03 display law + todo 16: repo-relative, then ~/ for
+  # home-dir paths, then absolute — unless runs.absolute_paths opts into absolute
   if [ "$("$here/runs-dir.sh" display)" = absolute ]; then printf '%s' "$1"
-  else printf '%s' "${1#"$root"/}"; fi   # paths outside the repo root print absolute
+  else
+    case "$1" in
+      "$root"/*)  printf '%s' "${1#"$root"/}" ;;
+      "$HOME"/*)  printf '~%s' "${1#"$HOME"}" ;;   # home paths render ~/… (todo 16)
+      *)          printf '%s' "$1" ;;
+    esac
+  fi
 }
 
 if [ "${1:-}" = "--status" ]; then

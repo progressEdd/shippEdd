@@ -24,6 +24,7 @@ tgt_dir="$("$shared/runs-dir.sh" home)/$nn-$slug/$target"
 mode="$("$shared/runs-dir.sh" mode)"
 disposition="$("$shared/runs-dir.sh" disposition)"
 mirror="$shared/gh-mirror.sh"   # MIR-06: closing keywords + guarded close (never-block; absent = no-op)
+disp() { printf '%s' "${1/#"$HOME"/\~}"; }   # todo 16: home-dir paths render ~/…
 
 checkout_of() {  # path of the worktree holding branch $target, or empty
   git worktree list --porcelain | awk -v want="refs/heads/$target" '
@@ -92,12 +93,12 @@ else
   [ -z "$(git -C "$wt" status --porcelain 2>/dev/null)" ] || { echo "HALT: target checkout '$wt' is dirty — commit or stash it first" >&2; exit 1; }
 fi
 [ -f "$tgt_dir/fork-base" ] || { echo "HALT: fork base not recorded at $tgt_dir/fork-base (tmp wiped?); merge-base($agent,$target) = $(git merge-base "$agent" "$target" | cut -c1-7) — record it there to proceed" >&2; exit 1; }
-echo "precheck $nn-$slug/$target → $target (checkout ${wt#"$root"/})"
+echo "precheck $nn-$slug/$target → $target (checkout $(disp "${wt#"$root"/}"))"
 
 fork_base="$(cat "$tgt_dir/fork-base")"
 mb="$(git merge-base "$agent" "$target")"
 if [ "$mb" != "$fork_base" ]; then
-  echo "DRIFT: $agent stranded — forked at $(git rev-parse --short "$fork_base"), but merge-base with $target is $(git rev-parse --short "$mb"); worktree ${agent_wt:-$tgt_dir} (agent branch checkout) left in place. Recover: inspect $agent, then either re-record $tgt_dir/fork-base (if $target's advance is legitimate) or re-plan the slice." >&2
+  echo "DRIFT: $agent stranded — forked at $(git rev-parse --short "$fork_base"), but merge-base with $target is $(git rev-parse --short "$mb"); worktree $(disp "${agent_wt:-$tgt_dir}") (agent branch checkout) left in place. Recover: inspect $agent, then either re-record $tgt_dir/fork-base (if $target's advance is legitimate) or re-plan the slice." >&2
   exit 1
 fi
 
@@ -117,7 +118,7 @@ if [ "$disposition" = pr ]; then
       exit 0
     fi
     echo "PR unavailable: $why (disposition: pr) — nothing merged, nothing deleted"
-    echo "  branch $agent stays${agent_wt:+ (worktree $agent_wt left in place)}"
+    echo "  branch $agent stays${agent_wt:+ (worktree $(disp "$agent_wt") left in place)}"
     echo "  options: open the PR by hand — git push ${remote:-<remote>} $agent && gh pr create --base $target --head $agent"
     echo "           or set \"disposition\": \"auto-merge\" in $state/config.json and re-run merge-back"
     exit 0
@@ -183,7 +184,7 @@ if ! git -C "$wt" merge --no-ff --no-edit "$agent" -m "merge($nn-$slug/$target):
   if [ "$mode" = branch ]; then
     git -C "$wt" checkout --quiet "$agent"   # restore the stranded branch's checkout
   fi
-  echo "CONFLICT: $agent stranded — worktree ${agent_wt:-$tgt_dir} (agent branch checkout), target $target. Recover: merge $agent into $target by hand in $wt, or resolve the collision and re-dispatch the plan." >&2
+  echo "CONFLICT: $agent stranded — worktree $(disp "${agent_wt:-$tgt_dir}") (agent branch checkout), target $target. Recover: merge $agent into $target by hand in $wt, or resolve the collision and re-dispatch the plan." >&2
   exit 1
 fi
 if [ -n "$agent_wt" ]; then

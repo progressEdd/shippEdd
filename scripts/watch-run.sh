@@ -47,6 +47,7 @@ done
 
 phase_runs="$("$here/runs-dir.sh" home)/$nn-$slug"
 phase_dir="$root/$state/phases/$nn-$slug"
+disp() { printf '%s' "${1/#"$HOME"/\~}"; }   # todo 16: home-dir paths render ~/…
 
 marker_of() {  # marker file stem <dir>/<id> — plan runs keep a per-id subdir, research/verify sit flat
   local dir="$phase_runs"
@@ -129,7 +130,7 @@ while :; do
             [ "$rc" -lt 2 ] && rc=2
           fi
         else
-          echo "resolved $id: failed — $(reason_of "$id") (run log: $(dirname "$(marker_of "$id")")/$id.log)"
+          echo "resolved $id: failed — $(reason_of "$id") (run log: $(disp "$(dirname "$(marker_of "$id")")/$id.log"))"
           seen[$id]=1; [ "$rc" -lt 2 ] && rc=2
         fi ;;
       inflight) unresolved=1 ;;
@@ -138,7 +139,7 @@ while :; do
   if [ "$unresolved" -eq 0 ]; then exit "$rc"; fi
   if [ "$SECONDS" -ge "$deadline" ]; then
     for id in "${ids[@]}"; do
-      [ -n "${seen[$id]:-}" ] || echo "unresolved $id: no resolution after ${timeout}s — inspect the artifacts and $(dirname "$(marker_of "$id")")/" >&2
+      [ -n "${seen[$id]:-}" ] || echo "unresolved $id: no resolution after ${timeout}s — inspect the artifacts and $(disp "$(dirname "$(marker_of "$id")")/")" >&2
     done
     exit 4
   fi
