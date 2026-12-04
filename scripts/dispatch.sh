@@ -18,6 +18,8 @@
 # receipt naming the hand-run command, never a silent pi fallback. The other
 # bootstrap harness tokens have no headless verb and are refused loudly.
 # --model threads to pi only (other harnesses' model flags are unverified).
+# --status appends the live readout per run (todo 20): task line, rolling
+# tool-call log, turns/tokens/ctx/$/model footer — scripts/readout.sh.
 #
 # Usage:
 #   dispatch.sh <id> <prompt-file> [--state-dir <dir>] [--model <model-id>] [--force]
@@ -56,6 +58,7 @@ if [ "${1:-}" = "--status" ]; then
     size=0
     [ -f "${runs}/$id.log" ] && size="$(wc -c < "${runs}/$id.log" | tr -d '[:space:]')"
     printf '%s  %s  pid %s %s  log %s bytes  %s\n' "$id" "${marker##*.}" "${pid:-?}" "$alive" "$size" "$(disp_path "${runs}/$id.log")"
+    bash "$here/readout.sh" "$(dirname "$marker")" "$id" 2>/dev/null || true   # todo 20: the live readout block
   done
   exit 0
 fi
