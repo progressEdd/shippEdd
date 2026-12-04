@@ -155,6 +155,8 @@ The four subagent personas — planner, researcher, executor, verifier — power
 - **hermes** needs no follow-up: the script reports and skips — no writes, no further questions. Relay its note verbatim (it also lands in the gate): `skip    personas — hermes has no agents dir; subagents run as profiles in ~/.hermes/config.yaml`.
 - After the gate approves, run `scripts/wire-agents.sh <harness>` for real, adding `--replace <persona>` for each differing persona the user chose to replace. The script creates the agents dir if absent, skips identical files (compared as converted output), and never touches an un-replaced file.
 
+The chosen harness also lands in config (todo 21): write `"harness": "<token>"` to `<state>/config.json` when the choice is a named harness other than pi — pi is the absent default (a pi choice writes nothing; a rerun that switches back to pi removes the key). `custom` writes nothing (a custom dir has no dispatchable token). `dispatch.sh` reads the key to spawn background runs headlessly: pi verified live; claude / codex / omp experimental; the other tokens are refused loudly at dispatch — the full row lives in bootstrap/README.md's Configuration reference.
+
 **Custom (option 9):** the script stays deterministic — the format inspection is yours (the LLM). Ask for the directory, then:
 
 1. Read the named directory: list any existing agent-definition files and read one or two for format (plain md frontmatter? a `mode:` field? TOML? something else?).
@@ -297,7 +299,7 @@ I will create/modify:
     skip     personas — hermes has no agents dir; subagents run as profiles in ~/.hermes/config.yaml   (hermes only — instead of the wire line)
   CONFIG
     write    .pi/planning.json   (only the non-default keys chosen) — or: none, all defaults
-    write    <state>/config.json (toggles [+ github mirror: host/account/repo] [+ runs placement] [+ disposition])
+    write    <state>/config.json (toggles [+ harness] [+ github mirror: host/account/repo] [+ runs placement] [+ disposition])
     append   AGENTS.md — "## Workflow" block   (or: merge — block already exists)
   RUNS   (only when applicable — placement created a worktree / gitignored a dir)
     create   worktree <path> (branch <basename>)   — the runs worktrees folder
@@ -335,6 +337,7 @@ This repo runs **shippEdd** — a phase loop (discuss → research → plan → 
 | state dir ≠ `.planning` | `.pi/planning.json` → `state_dir` | only non-default |
 | model tier overrides | `.pi/planning.json` → `models.<role>` | only changed roles |
 | workflow toggles | `<state>/config.json` → `workflow` | always (explicit values) |
+| harness (named, non-pi) | `<state>/config.json` → `harness` | only a named harness other than pi; pi = absent default |
 | github mirror | `<state>/config.json` → `github.*` (mirror/host/account/repo [+ labels/token_env]) | only if chosen |
 | runs placement (mode/dir) | `<state>/config.json` → `runs` | only non-default choices (worktrees+folder or branch) |
 | disposition | `<state>/config.json` → `disposition` | only "auto-merge"; pr is the absent default |
@@ -352,5 +355,11 @@ If state markers already exist when you reach step 1, skip the fresh wizard:
      ➡️ 1. yes — create only the missing files (a differing persona gets a diff and a replace-or-keep choice first)
        2. no — leave everything as is
    ```
-3. Show the current config (state dir, tiers, toggles, runs placement, disposition, GitHub mirror) and offer to change any single setting — placement changes re-ask the step 4b questions — GitHub mirror changes re-ask the step 7 question.
+3. Show the current config (state dir, tiers, toggles, runs placement, disposition, GitHub mirror) and offer to change any single setting — placement changes re-ask the step 4b questions — GitHub mirror changes re-ask the step 7 question. A harness change re-asks step 3b's question. When the config carries a stale `workflow.ui_safety_gate` (retired, phase 08 — todo 18), it is silently ignored by every consumer; the repair gate gains one line: `update   <state>/config.json — retirement note for the ignored ui_safety_gate` — the note lands as a top-level `"retired"` array, the stale key itself left in place (repair, never overwrite):
+
+```
+"retired": [
+  "workflow.ui_safety_gate — retired (shippEdd phase 08); UI safety is the confirmation every grilling round ends with"
+]
+```
 4. Never overwrite user content. Only re-run the full wizard if the user explicitly asks to "start over".

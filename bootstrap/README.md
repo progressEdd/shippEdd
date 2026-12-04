@@ -45,7 +45,6 @@ One law covers every key: **absent = its documented default** (JSON can't carry 
 |---|---|---|
 | `workflow.research` | `true` (enabled) | background research during `/skill:define` |
 | `workflow.ui_phase` | `false` — **always written explicitly at setup** (exception #1) | UI-spec grilling round per phase |
-| `workflow.ui_safety_gate` | `true` (enabled) | confirmation gate before UI changes |
 | `runs.mode` | auto-detect: `worktrees` iff `git worktree list` reports a linked worktree, else `branch` | where executor work contexts live |
 | `runs.dir` | `${TMPDIR:-/tmp}/shippEdd` | runs home — markers, logs, prompts, run worktrees (repo-relative or absolute) |
 | `runs.absolute_paths` | `false` (repo-relative receipts) | print absolute paths in receipts/`--status` |
@@ -60,6 +59,8 @@ One law covers every key: **absent = its documented default** (JSON can't carry 
 
 The old v1 key `github.mirror_issues` (a shipped-audit issue) is superseded by `github.mirror` — review's ship step now posts the verification verdict on the phase's parent issue and closes the mirror tree.
 
+**Retired key: `workflow.ui_safety_gate`** (retired phase 08, todo 18). It was declared but never consumed — UI safety is the confirmation every grilling round already ends with. Bootstrap no longer writes it (the recommended preset is research ON · UI phase OFF; `workflow.research` stays ON by default — absent = enabled). Existing configs' stale keys are silently ignored, and a bootstrap rerun adds a `retired` note to the config. Never re-add the key.
+
 **`.pi/planning.json`** (harness-level, repo root): `state_dir` (only when ≠ `.planning`) and `models.<role>` overrides (only changed roles). Absent file = all defaults.
 
 **GitHub account binding, end to end:** bootstrap writes `host` + `account` + `repo`; the mirror helper (`scripts/gh-mirror.sh`) chains `token_env` (if its env var is set) → `gh auth token --user <account>` → gh's stored active credentials, exports `GH_TOKEN` (or `GH_ENTERPRISE_TOKEN` on GHES hosts) per call, and targets `-R <github.repo>` on every repo-scoped call. Git push transport is untouched — per-directory SSH keys via git's `includeIf`/`core.sshCommand` are orthogonal and keep working.
@@ -70,7 +71,7 @@ The old v1 key `github.mirror_issues` (a shipped-audit issue) is superseded by `
 - The state dir contains `ROADMAP.md`, `STATE.md`, `REQUIREMENTS.md`, `config.json`, `README.md`, `todos/`, and `codebase/` (4 stubs) — phase templates live in the skill's `bootstrap/templates/`, never in the state dir.
 - `AGENTS.md` gained a `## Workflow` block naming the state dir and the "phases advance only via explicit skills" rule — with all prior content intact.
 - `.pi/planning.json` exists only if a non-default choice was made.
-- The state dir's `config.json` carries only non-default keys — every absent key has a documented default (`runs.mode`, `runs.dir`, `runs.absolute_paths`, `disposition`).
+- The state dir's `config.json` carries only non-default keys — every absent key has a documented default (`runs.mode`, `runs.dir`, `runs.absolute_paths`, `disposition`, `harness`) — and no `ui_safety_gate` (retired).
 - `scripts/wire-agents.sh <harness> --dry-run` prints the target dir, a per-persona action, and any conversion — without writing anything; a real run lands all four personas in that harness's project agent dir.
 - Rerunning `/skill:bootstrap` offers verify/repair and writes nothing you already wrote.
 
