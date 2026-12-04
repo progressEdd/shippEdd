@@ -19,6 +19,9 @@
 # integration, (17) ship sweep (MIR-09). Phase 07 adds (18) the jq-free mirror
 # config law: flat-key defaults, labels[0], loud corrupt-config receipt (todo 13).
 # Phase 07 adds (19) the shared watcher engine's research + verify kinds (todo 11).
+# Phase 08 adds (20) the single-landing-branch law: 09-demo fixtures unified
+# to one target, the trunk DRIFT drill relocated to 12-drift, and a
+# mixed-target phase refused visibly (todo 14).
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -47,11 +50,14 @@ cp -R "$skill_src" "$repo/.agents/skills/shippEdd"
 rm -rf "$repo/.agents/skills/shippEdd/.git"   # vendored as plain files — a gitlink copy would read dirty
                                               # once auto-selftest.sh is tracked at the source
 rm -f "$repo/.agents/skills/shippEdd/scripts/auto-selftest.sh"  # never run the copy
-for spec in 09-01:prod 09-02:prod 09-03:prod 09-04:prod 09-05:trunk 09-06:prod 09-07:prod; do
+for spec in 09-01:prod 09-02:prod 09-03:prod 09-04:prod 09-05:prod 09-06:prod 09-07:prod; do
   pid_="${spec%%:*}"; tgt_="${spec##*:}"
   printf -- '---\nwave: %s\ndepends_on: []\ntarget: %s\n---\n\n# Plan %s: selftest fixture\n' \
     "${pid_#*-}" "$tgt_" "$pid_" > "$repo/.planning/phases/09-demo/$pid_-PLAN.md"
 done
+mkdir -p "$repo/.planning/phases/12-drift"
+printf -- '---\nwave: 1\ndepends_on: []\ntarget: trunk\n---\n\n# Plan 12-01: selftest fixture (trunk)\n' \
+  > "$repo/.planning/phases/12-drift/12-01-PLAN.md"
 git -C "$repo" add -A
 git -C "$repo" commit -q -m "plans + vendored skill copy"
 git -C "$repo" worktree add -q "$tmp/prod-wt" -b prod    # target branch in a SIBLING worktree
@@ -194,19 +200,20 @@ mb2="$(bash "$S/merge-back.sh" .planning 09 demo prod 2>&1)"; mb2rc=$?
   && ok "re-run is idempotent and burns no attempt" || bad "re-run: rc=$mb2rc out=$mb2"
 
 echo "case 6 — DRIFT halt recovered within the merge budget (AUTO-04)"
-out="$(disp ok 09-05 trunk)"; echo "$out"
-w="$(bash "$S/watch-wave.sh" .planning 09 demo 09-05 2>&1)"; wrc=$?
-[ "$wrc" -eq 0 ] && ok "watch resolves 09-05 executed (trunk target)" || bad "watch 09-05 rc=$wrc out=$w"
-git add -A .planning && git commit -q -m "chore(09-demo): gate-side summary commits keep the trunk checkout clean"
-printf '%s\n' "$(git rev-parse prod)" > "$TMPDIR/shippEdd/09-demo/trunk/fork-base"   # corrupt: not the merge-base
-mb="$(bash "$S/merge-back.sh" .planning 09 demo trunk 2>&1)"; mbrc=$?
-[ "$mbrc" -ne 0 ] && printf '%s' "$mb" | grep -qF 'DRIFT: agent/09-demo/trunk stranded' \
+out="$(FAKE_MODE=ok SHIPPEDD_EXECUTOR_CMD="$tmp/fake-executor.sh" \
+  bash "$S/dispatch-plan.sh" 12-01 .planning/phases/12-drift/12-01-PLAN.md trunk)"; echo "$out"
+w="$(bash "$S/watch-wave.sh" .planning 12 drift 12-01 2>&1)"; wrc=$?
+[ "$wrc" -eq 0 ] && ok "watch resolves 12-01 executed (trunk target)" || bad "watch 12-01 rc=$wrc out=$w"
+git add -A .planning && git commit -q -m "chore(12-drift): gate-side summary commit keeps the trunk checkout clean"
+printf '%s\n' "$(git rev-parse prod)" > "$TMPDIR/shippEdd/12-drift/trunk/fork-base"   # corrupt: not the merge-base
+mb="$(bash "$S/merge-back.sh" .planning 12 drift trunk 2>&1)"; mbrc=$?
+[ "$mbrc" -ne 0 ] && printf '%s' "$mb" | grep -qF 'DRIFT: agent/12-drift/trunk stranded' \
   && ok "corrupted fork base halts with the DRIFT handoff (attempt 1)" || bad "expected DRIFT, rc=$mbrc out=$mb"
-git merge-base agent/09-demo/trunk trunk > "$TMPDIR/shippEdd/09-demo/trunk/fork-base"  # the halt's own recovery
-mb="$(bash "$S/merge-back.sh" .planning 09 demo trunk 2>&1)"; mbrc=$?; echo "$mb"
-[ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged 09-demo/trunk → trunk' \
+git merge-base agent/12-drift/trunk trunk > "$TMPDIR/shippEdd/12-drift/trunk/fork-base"  # the halt's own recovery
+mb="$(bash "$S/merge-back.sh" .planning 12 drift trunk 2>&1)"; mbrc=$?; echo "$mb"
+[ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged 12-drift/trunk → trunk' \
   && ok "recovery re-record + retry merges cleanly (attempt 2 of 3)" || bad "expected clean merge, rc=$mbrc out=$mb"
-n="$(wc -l < "$TMPDIR/shippEdd/09-demo/trunk/merge-attempts" | tr -d '[:space:]')"
+n="$(wc -l < "$TMPDIR/shippEdd/12-drift/trunk/merge-attempts" | tr -d '[:space:]')"
 [ "$n" -eq 2 ] && ok "merge ledger shows 2 attempts" || bad "merge-attempts has $n lines, expected 2"
 
 echo "case 7 — merge-budget refusal on a fresh generation (AUTO-04)"
@@ -620,6 +627,22 @@ w="$(bash "$W" .planning 09 demo research 09-r2 2>&1)"; wrc=$?
 [ "$wrc" -eq 2 ] && printf '%s' "$w" | grep -qF 'resolved 09-r2: failed — no such input' \
   && ok "failed research run: exit 2 with the marker reason" || bad "watch-run failed rc=$wrc out=$w"
 rm -f "$H/09-demo/09-verify.running" "$H/09-demo/09-r2.failed" "$repo/.planning/phases/09-demo/VERIFICATION.md"
+
+echo "case 20 — mixed-target phase refused (todo 14)"
+mkdir -p "$repo/.planning/phases/13-mix"
+printf -- '---\nwave: 1\ndepends_on: []\ntarget: prod\n---\n\n# Plan 13-01: selftest fixture\n' \
+  > "$repo/.planning/phases/13-mix/13-01-PLAN.md"
+printf -- '---\nwave: 1\ndepends_on: []\ntarget: trunk\n---\n\n# Plan 13-02: selftest fixture\n' \
+  > "$repo/.planning/phases/13-mix/13-02-PLAN.md"
+out="$(FAKE_MODE=ok SHIPPEDD_EXECUTOR_CMD="$tmp/fake-executor.sh" \
+  bash "$S/dispatch-plan.sh" 13-01 .planning/phases/13-mix/13-01-PLAN.md prod 2>&1)"; rc=$?
+if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF 'REFUSED: phase 13-mix is mixed-target'; then
+  ok "a phase whose plans disagree on target is refused visibly"
+else
+  bad "expected mixed-target REFUSED, got: rc=$rc out=$out"
+fi
+[ -d "$TMPDIR/shippEdd/13-mix/13-01" ] && bad "refusal must create no run state" \
+  || ok "no run dir, no attempt burned by the refusal"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi
