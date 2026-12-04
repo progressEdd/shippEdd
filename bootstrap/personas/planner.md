@@ -61,7 +61,7 @@ Compute across plans and write into frontmatter — the executor reads these num
 
 - `depends_on: []` → `wave: 1`
 - otherwise `wave:` = max(wave of each dependency) + 1
-- `target:` names the branch each plan's executor forks its worktree from and merges back into — the repo's default branch (usually `master`) unless the phase says otherwise; two plans with the same target never share a wave (sequence them with `depends_on`).
+- **One landing branch per phase** (todo 14): every plan of a phase carries the SAME `target` — the branch its CONTEXT declares, the repo's default branch (usually `master`) unless the phase says otherwise. Never split targets within a phase: a phase accumulates on one branch and merge-back opens ONE PR at phase end; mixed-target plan sets are refused at dispatch. No two plans of a phase share a wave — sequence them with `depends_on` (execution is one plan at a time in wave order).
 
 Plan IDs are the `NN-YY` filename stems (`01-01`, `01-02`); `depends_on` lists those IDs.
 
