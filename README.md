@@ -35,17 +35,10 @@ The same loop as a numbered sequence — every step is a fresh session, and each
 4. **`/skill:review`** — the verifier, fresh-context, trusts nothing but the tree: it traces every requirement to evidence and actually runs every verify command, writing `VERIFICATION.md`. Gaps become fix plans (`NN-FX1-PLAN.md`) that ride back through implement, then re-review. A green verdict (or every gap accepted) ships: todos graduate, the roadmap ticks, and the final PR body is composed (Summary / Evidence / Merge Danger).
 5. **You merge the PR** — the user's merge is the final review gate. Then `/skill:define` for the next phase; when the roadmap runs dry, review says so and `/skill:todo` banks what's next.
 
-## The side valves — `/skill:todo` and `/skill:wayfind`
+### Skills that can be run anytime
 
-Two skills live outside the loop. Neither advances a phase — one feeds the loop, the other orients you inside it.
-
-### `/skill:todo` — the intake valve
-
-A stray thought surfaces mid-anything — a bug you just saw, an idea for later. Hand todo the note in your own words; it banks it as `todos/pending/NN-slug.md` (inferring slug, area, and severity; at most one clarifying question) and answers in a single line. The file keeps what the reply can't: problem, solution, banked research, half-made decisions. `--promote` turns the whole pile into real work in one breath — a phase appended to the roadmap, its `CONTEXT.md` seeded with the consumed todos as pre-settled decisions — and hands off to `/skill:define`.
-
-### `/skill:wayfind` — the compass
-
-A new session, or you're lost mid-loop. Wayfind reads the state off disk and hands back three things: your **position** (the current phase with its artifact checklist — CONTEXT, RESEARCH, each plan and summary, VERIFICATION — as ✓/✗), the **run board** (every background run — done, running, dead, or failed, with live readouts), and the **roadmap line**. Then one diagnosis sentence — what's waiting on what — and the one command to type. It never dispatches anything and never edits state.
+- **`/skill:todo`** — the intake valve: banks a stray note as `todos/pending/NN-slug.md`, answers in one line; `--promote` turns the pile into a roadmap phase for `/skill:define`.
+- **`/skill:wayfind`** — the compass: reads the state off disk (position, run board, roadmap line) and names the one command to type — never dispatches, never edits state.
 
 ## The planning folder
 
