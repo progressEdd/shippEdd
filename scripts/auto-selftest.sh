@@ -25,6 +25,8 @@
 # Phase 08 adds (21) harness-headless dispatch: absent=pi, JSON-mode spawn
 # interception, experimental-missing and no-mapping refusals, corrupt-config
 # loud query (todo 21).
+# Phase 08 adds (22) the --status live readout: task line, tool-call arrow
+# log, usage footer rendered from a JSONL log (todo 20).
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -695,6 +697,35 @@ out="$(cd "$repo" && bash "$repo/.agents/skills/shippEdd/scripts/runs-dir.sh" ha
 [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF 'the harness query refuses to guess' \
   && ok "corrupt config: harness query fails loud" || bad "corrupt harness: rc=$rc out=$out"
 rm -f "$repo/.planning/config.json"
+
+echo "case 22 — --status live readout (todo 20)"
+mkdir -p "$H/22-demo"
+cat > "$H/22-demo/22-demo.prompt.md" <<'EOF'
+Read the persona.
+
+## Task
+You are researching phase 22-demo for the shippEdd workflow in this repo.
+EOF
+cat > "$H/22-demo/22-demo.log" <<'EOF'
+{"type":"session","version":3,"id":"u","timestamp":0,"cwd":"/x"}
+{"type":"agent_start"}
+{"type":"message_end","message":{"role":"assistant","content":[],"api":"x","provider":"z","model":"zai/glm-5.3","usage":{"input":273000,"output":12000,"cacheRead":9500000,"cacheWrite":0,"totalTokens":264000,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0.12}},"stopReason":"stop"}}
+{"type":"tool_execution_start","toolCallId":"c1","toolName":"bash","args":{"command":"bash .agents/skills/shippEdd/scripts/dispatch.sh --status"}}
+{"type":"tool_execution_start","toolCallId":"c2","toolName":"grep","args":{"pattern":"harness","path":"scripts/dispatch.sh"}}
+EOF
+printf '12345\n' > "$H/22-demo/22-demo.running"
+st="$(bash "$repo/.agents/skills/shippEdd/scripts/dispatch.sh" --status --state-dir "$H/22-demo")"
+printf '%s' "$st" | grep -qF 'task: You are researching phase 22-demo' \
+  && ok "--status renders the task line" || bad "task line missing (st=$st)"
+printf '%s' "$st" | grep -qF 'grep /harness/ in scripts/dispatch.sh' \
+  && ok "--status renders the rolling tool-call log" || bad "tool log missing (st=$st)"
+printf '%s' "$st" | grep -qF '1 turn ↑273k ↓12k R9.5M $0.1200 ctx:264k zai/glm-5.3' \
+  && ok "--status renders the footer stats" || bad "footer missing (st=$st)"
+printf 'text-only log\n## RESEARCH COMPLETE\n' > "$H/22-demo/22-text.log"
+printf 'Read the persona.\n\n## Task\nYou are testing the floor.\n' > "$H/22-demo/22-text.prompt.md"
+st2="$(bash "$repo/.agents/skills/shippEdd/scripts/readout.sh" "$H/22-demo" 22-text)"
+printf '%s' "$st2" | grep -qF 'task: You are testing the floor.' && ! printf '%s' "$st2" | grep -qF 'turn' \
+  && ok "text-mode log renders the floor: task only, no footer" || bad "floor wrong (st2=$st2)"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi

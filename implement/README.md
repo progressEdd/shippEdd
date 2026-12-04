@@ -32,7 +32,7 @@ The watcher resolves the failure and hands the facts to the loop; the loop diagn
 The run log's path (with tail), the one-line failure reason, the agent branch's last commits, and the attempt ledger — everything needed to decide without re-deriving context.
 
 **How do I check on a running phase?**
-The dispatch line prints the run dir (under the runs home — runs-dir.sh resolves it; default `${TMPDIR:-/tmp}/shippEdd`): `tail` the log there, or run `dispatch.sh --status --state-dir` against it. The loop itself prints a heartbeat while watching.
+The dispatch line prints the run dir (under the runs home — runs-dir.sh resolves it; default `${TMPDIR:-/tmp}/shippEdd`): `tail` the log there, or run `dispatch.sh --status --state-dir` against it — each run carries its live readout (task, tool calls, turns/tokens/ctx/$/model — todo 20). The loop itself prints a heartbeat while watching.
 
 ## It's working if
 
