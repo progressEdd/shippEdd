@@ -55,13 +55,14 @@ Everything the skills know lives on disk, in the workflow's state dir — `.plan
 ├── todos/
 │   ├── pending/            # stray work banked by /skill:todo
 │   └── done/               # delivered by a shipped phase
-└── phases/
-    └── 06-verify-loop/     # one folder per phase
-        ├── 06-CONTEXT.md        # decisions settled by the grill
-        ├── 06-RESEARCH.md       # researcher output (research on)
-        ├── 06-01-PLAN.md        # task blocks + runnable verify commands
-        ├── 06-01-SUMMARY.md     # execution record — status: complete = executed
-        ├── 06-FX1-PLAN.md       # gap-fix plan from verification
+└── phases/                 # one folder per phase, in roadmap order
+    ├── 01-project-setup/
+    └── 02-user-login/
+        ├── 02-CONTEXT.md        # decisions settled by the grill
+        ├── 02-RESEARCH.md       # researcher output, on demand
+        ├── 02-01-PLAN.md        # the phase's plan 01 — task blocks + verify commands
+        ├── 02-01-SUMMARY.md     # execution record — status: complete = executed
+        ├── 02-FX1-PLAN.md       # fix plan for a verification gap
         └── VERIFICATION.md      # coverage, verify runs, the verdict
 ```
 
