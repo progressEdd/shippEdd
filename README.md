@@ -44,41 +44,40 @@ The same loop as a numbered sequence — every step is a fresh session, and each
 
 ## The planning folder
 
-Everything the skills know lives on disk, in the workflow's state dir — `.planning/` by default (the name is chosen at bootstrap; `scripts/state-dir.sh` resolves it — `$PLANNING_DIR` or `.pi/planning.json` can move it). A typical one:
+Everything the workflow knows lives on disk, in `.planning/` (its name can be changed at setup). A typical one:
 
 ```text
 .planning/
-├── ROADMAP.md              # the phase list — source of truth for what's next
-├── STATE.md                # the router — machine-read frontmatter
-├── REQUIREMENTS.md         # REQ-ID table: every requirement → its phase
-├── RELEASES.md             # the archive ledger, one entry per release
-├── config.json             # workflow toggles, run placement, disposition
-├── codebase/               # research probes (brownfield repos)
+├── ROADMAP.md              # the phase list, a summary of current and past work performed
+├── STATE.md                # the current status of a given phase
+├── REQUIREMENTS.md         # what the project must do — numbered, each mapped to its phase
+├── RELEASES.md             # the shipped history, one entry per release
+├── config.json             # settings for the workflow itself (runs, PRs, GitHub mirror)
+├── codebase/               # notes the AI writes about your existing code
 ├── todos/
-│   ├── pending/            # stray work banked by /skill:todo
-│   └── done/               # delivered by a shipped phase
+│   ├── pending/            # ideas and bugs parked for later
+│   └── done/               # parked notes a shipped phase finished
 └── phases/                 # one folder per phase, in roadmap order
     ├── 01-project-setup/
     └── 02-user-login/
-        ├── 02-CONTEXT.md        # decisions settled by the grill
-        ├── 02-RESEARCH.md       # researcher output, on demand
-        ├── 02-01-PLAN.md        # the phase's plan 01 — task blocks + verify commands
-        ├── 02-01-SUMMARY.md     # execution record — status: complete = executed
-        ├── 02-FX1-PLAN.md       # fix plan for a verification gap
-        └── VERIFICATION.md      # coverage, verify runs, the verdict
+        ├── 02-CONTEXT.md        # decisions made while planning this phase
+        ├── 02-RESEARCH.md       # background gathered while planning
+        ├── 02-01-PLAN.md        # plan 01 — exact files, changes, and how to check each
+        ├── 02-01-SUMMARY.md     # what was actually done — complete means finished
+        ├── 02-FX1-PLAN.md       # a fix plan, written when a check found a problem
+        └── VERIFICATION.md      # every check re-run independently, plus the verdict
 ```
 
 What each piece is for:
 
-- **`ROADMAP.md`** — the ordered phase checklist with a "Next up" pointer. The source of truth for what's next; only review's ship step ticks a box.
-- **`STATE.md`** — frontmatter `next_action` + `progress`, the only machine-read surface in the state dir, plus a one-glance status body. `/skill:wayfind` reads it; every skill updates it as the phase advances.
-- **`REQUIREMENTS.md`** — the REQ-ID table mapping every requirement to the phase that delivers it; the tiebreak when products are ambiguous.
-- **`RELEASES.md`** — the archive ledger. At every `archive_cadence` shipped phases (default 5), review appends a `## Release R<k>` entry — dates, commit hashes, the folded phases and superseded requirement versions — and prunes the roadmap back to live content. Phase folders are never pruned.
-- **`config.json`** — the workflow toggles; an absent key always means the documented default (`runs.mode`, `disposition`, the opt-in `github.*` mirror).
-- **`codebase/`** — four stub probes — stack, architecture, conventions, testing — the researcher fills in on brownfield repos.
-- **`todos/`** — the bank: `pending/` parks stray-work notes from `/skill:todo`; the ship sweep moves a phase's todos to `done/` when it ships green.
-- **`phases/<NN>-<slug>/`** — the phase's whole paper trail: `NN-CONTEXT.md` (decisions, settled the moment they're made), `NN-RESEARCH.md` (background, written on demand), `NN-YY-PLAN.md` (wave/depends_on frontmatter + task blocks with exact files, actions, verify commands), `NN-YY-SUMMARY.md` (the execution record — `status: complete` is the oracle that marks a plan executed), `NN-FX1-PLAN.md` (fix plans for verification gaps), `VERIFICATION.md` (the verifier's coverage tables, the verify runs, the verdict).
-
+- **`ROADMAP.md`** — the project as a checklist of phases. A ticked box means shipped — only review's ship step ever ticks one.
+- **`STATE.md`** — a one-glance status page: which phase is live and the next command to run. A new session reads it to pick up where you left off.
+- **`REQUIREMENTS.md`** — what the project must do, written once as numbered requirements (REQ-01, REQ-02, …). Each maps to the phase that delivers it, and review checks the finished work against this list before anything ships.
+- **`RELEASES.md`** — the shipped history. Every few shipped phases, review folds them into one release entry — dates, commits, what shipped — and trims the roadmap back to what's still live. Nothing is ever deleted.
+- **`config.json`** — the workflow's own settings: where background runs happen, whether finished work lands as a PR or a direct merge, and the optional GitHub issue mirror. A missing key means the default.
+- **`codebase/`** — short notes the AI writes about your existing code — the stack, architecture, conventions, and how it's tested — so later sessions start informed.
+- **`todos/`** — the parking lot: `pending/` holds ideas and bugs captured mid-work; when a phase ships, its notes move to `done/`.
+- **`phases/<NN>-<slug>/`** — one folder per phase, holding its full record: the decisions made while planning it (`CONTEXT.md`), background gathered first (`RESEARCH.md`), the work orders (`NN-YY-PLAN.md` — exact files, changes, and a command that checks each result), what was actually done (`NN-YY-SUMMARY.md`, `status: complete` = finished), fix plans for problems a check caught (`NN-FX1-PLAN.md`), and the final independent check that re-ran everything (`VERIFICATION.md`).
 ## Getting Started
 This repo uses git submodules to embed other repos. To get started, clone the repository and initialize the submodules:
 
