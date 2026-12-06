@@ -70,8 +70,8 @@ What each piece is for:
 
 - **`ROADMAP.md`** — the project as a checklist of phases. A ticked box means shipped — only review's ship step ever ticks one.
 - **`STATE.md`** — a one-glance status page: which phase is live and the next command to run. A new session reads it to pick up where you left off.
-- **`REQUIREMENTS.md`** — what the project must do, written once as numbered requirements (REQ-01, REQ-02, …). Each maps to the phase that delivers it, and review checks the finished work against this list before anything ships.
-- **`RELEASES.md`** — the shipped history. Every few shipped phases, review folds them into one release entry — dates, commits, what shipped — and trims the roadmap back to what's still live. Nothing is ever deleted.
+- **`REQUIREMENTS.md`** — the project's contract: what it must do, as numbered requirements (REQ-01, REQ-02, …) each mapped to the phase that delivers it. Review checks the finished work against this list before anything ships. It's versioned (v1, v2, …) — when the contract changes, old versions move into RELEASES.md.
+- **`RELEASES.md`** — the shipped history. Every few shipped phases, review folds them into one release entry — dates, commits, what shipped, and the superseded requirement versions — then trims the roadmap back to what's still live and keeps only the current requirements version. Nothing is ever deleted.
 - **`config.json`** — the workflow's own settings: where background runs happen, whether finished work lands as a PR or a direct merge, and the optional GitHub issue mirror. A missing key means the default.
 - **`codebase/`** — short notes the AI writes about your existing code — the stack, architecture, conventions, and how it's tested — so later sessions start informed.
 - **`todos/`** — the parking lot: `pending/` holds ideas and bugs captured mid-work; when a phase ships, its notes move to `done/`.
