@@ -68,7 +68,7 @@ Everything the workflow knows lives on disk, in `.planning/` (its name can be ch
         └── VERIFICATION.md      # every check re-run independently, plus the verdict
 ```
 
-What each piece is for:
+What each piece is for. The three headline files answer different questions — `REQUIREMENTS.md`: what does "done" mean? `ROADMAP.md`: what's the plan, in what order? `STATE.md`: where are we right now?
 
 - **`ROADMAP.md`** — the project as a checklist of phases. A ticked box means shipped — only review's ship step ever ticks one.
 - **`STATE.md`** — a one-glance status page: which phase is live and the next command to run. A new session reads it to pick up where you left off.
