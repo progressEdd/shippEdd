@@ -49,8 +49,8 @@ Everything the workflow knows lives on disk, in `.planning/` (its name can be ch
 ```text
 .planning/
 ├── ROADMAP.md              # the phase list, a summary of current and past work performed
-├── STATE.md                # the current status of a given phase
 ├── REQUIREMENTS.md         # what the project must do — numbered, each mapped to its phase
+├── STATE.md                # the current status of a given phase
 ├── RELEASES.md             # the shipped history, one entry per release
 ├── config.json             # settings for the workflow itself (runs, PRs, GitHub mirror)
 ├── codebase/               # notes the AI writes about your existing code
@@ -68,11 +68,11 @@ Everything the workflow knows lives on disk, in `.planning/` (its name can be ch
         └── VERIFICATION.md      # every check re-run independently, plus the verdict
 ```
 
-What each piece is for. The three headline files answer different questions — `REQUIREMENTS.md`: what does "done" mean? `ROADMAP.md`: what's the plan, in what order? `STATE.md`: where are we right now?
+What each piece is for. The three headline files answer different questions — `ROADMAP.md`: what's the plan, in what order? `REQUIREMENTS.md`: what does "done" mean? `STATE.md`: where are we right now?
 
 - **`ROADMAP.md`** — the project as a checklist of phases. A ticked box means shipped — only review's ship step ever ticks one.
-- **`STATE.md`** — a one-glance status page: which phase is live and the next command to run. A new session reads it to pick up where you left off.
 - **`REQUIREMENTS.md`** — the project's contract: what it must do, as numbered requirements (REQ-01, REQ-02, …) each mapped to the phase that delivers it. Review checks the finished work against this list before anything ships. It's versioned (v1, v2, …) — when the contract changes, old versions move into RELEASES.md.
+- **`STATE.md`** — a one-glance status page: which phase is live and the next command to run. A new session reads it to pick up where you left off.
 - **`RELEASES.md`** — the shipped history. Every few shipped phases, review folds them into one release entry — dates, commits, what shipped, and the superseded requirement versions — then trims the roadmap back to what's still live and keeps only the current requirements version. Nothing is ever deleted.
 - **`config.json`** — the workflow's own settings: where background runs happen, whether finished work lands as a PR or a direct merge, and the optional GitHub issue mirror. A missing key means the default.
 - **`codebase/`** — short notes the AI writes about your existing code — the stack, architecture, conventions, and how it's tested — so later sessions start informed.
