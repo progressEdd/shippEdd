@@ -271,13 +271,17 @@ Default is local markdown — the mirror is opt-in documentation on top of it, n
 
 ## Step 8 — HANDOFF
 
-- **Brownfield**: offer the 4 codebase probes now:
+- **Brownfield**: offer the codebase scan now — the suite's ONE shared scan routine, one background dispatch (never parallel subagents, never a second scanner):
   ```
-  ❓ Run the 4 codebase probes (stack / architecture / conventions / testing) now?
-    ➡️ 1. yes — dispatch 4 parallel researcher subagents to fill <state>/codebase/
-      2. later — stubs stay; fill them via /skill:wayfind anytime
+  ❓ Run the codebase scan (stack / architecture / conventions / testing) now?
+    ➡️ 1. yes — dispatch the shared background scan; it fills <state>/codebase/ while you keep working
+      2. later — the stubs stay; define's stub net fills them automatically at the next /skill:define
   ```
-  If the researcher persona is still not usable after step 3b (the user kept a differing existing file), say so and offer to fill the stubs inline instead.
+  On yes (the confirmation gate has already written the state dir, so config resolution is live):
+  ```bash
+  bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan"
+  ```
+  (pass `--model <id>` only if `.pi/planning.json` has a `models.researcher` entry naming a concrete model id). Report dispatch.sh's output line verbatim — the run fills the four files and flips its own marker; nothing waits on it. The scan prompt points at the suite's canonical persona (`.agents/skills/shippEdd/bootstrap/personas/researcher.md`), so a differing wired persona never blocks it and there is no inline fallback.
 - **Either way**, end with (and do not run it yourself):
 
   > Setup complete. Next: `/skill:define` to grill out your first phase — in a fresh session (clear this context first; everything durable is on disk).
