@@ -45,7 +45,7 @@ Read (never ask for) the state:
 - `<state>/STATE.md` — where the loop stands
 - `<state>/ROADMAP.md` — the source of truth for what's next
 - `<state>/config.json` — workflow toggles (absent file = all defaults)
-- `<state>/codebase/*.md` — the codebase map, if bootstrap ran the probes (skim it now; step 4 points research at it)
+- `<state>/codebase/*.md` — the codebase map, if filled: an unfilled `**Mapped:** <YYYY-MM-DD>` stub means absent — treat a stub as no map (skim a filled map now; step 4 points research at it, and the stub net below fills a stubbed one)
 
 **Determine the target phase**: the phase named under ROADMAP's `## Next up` if it is unchecked under `## Phases`; otherwise the first unchecked phase there.
 
@@ -57,6 +57,14 @@ Read (never ask for) the state:
   ```
   On yes: derive a short slug and one-line goal from the answer, append the phase to `## Phases` and a matching `### Phase <NN>` details block (goal, requirements "from grilling", empty `Plans:` list) to ROADMAP, and point `## Next up` at it. `<NN>` is the next integer, zero-padded to two digits. Then continue.
 - **Resume**: if the target phase's folder already exists, read its `NN-CONTEXT.md` decisions table and any `NN-*-PLAN.md` files. Settled decisions are locked — never re-ask them. A phase that already has plans gets one question: replan (your edits go to the planner, step 6) or stop and head for `/skill:implement`. A resume that edits decisions or plans re-syncs the GitHub mirror at its next approval — step 7's capture sweep IS the re-sync (idempotent, never-block).
+
+**Stub net — the one background codebase fill (at most once per repo).** If any of the four map files still carries the unfilled stub (`grep -q '^\*\*Mapped:\*\* <' <state>/codebase/*.md`) and the scan run dir (`$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan/`) holds no `codebase-scan*` marker of any state (`.running`, `.done`, or `.failed` — the once-per-repo guard: a prior fill or attempt counts, live or dead), dispatch the shared scan routine — greenfield and brownfield alike:
+
+```bash
+bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan"
+```
+
+(passing `--model <id>` only if `.pi/planning.json` has a `models.researcher` entry naming a concrete model id). Report dispatch.sh's output line verbatim and continue — grilling never waits on the scan; the map lands in `<state>/codebase/` when the run finishes. When a marker exists instead (a fill already ran, is running, or failed), never auto-fire again: a `.failed` or dead-PID `.running` marker gets one recovery offer (the same command with `--force`), a done or live run gets a one-line status note.
 
 Report a two-line summary (phase target, toggles in effect), then scaffold.
 
@@ -235,7 +243,7 @@ Inputs — read them all before writing:
 - Phase dir: <state>/phases/<NN>-<slug>/ — <NN>-CONTEXT.md (locked decisions, constraints, UI spec) and <NN>-RESEARCH.md if present
 - Plan template: `.agents/skills/shippEdd/bootstrap/templates/NN-0N-PLAN.md` — the skill's own template (nothing scaffolds a copy in the phase dir); instantiate it as <state>/phases/<NN>-<slug>/<NN>-01-PLAN.md, <NN>-02-PLAN.md, … one file per plan
 - Roadmap: <state>/ROADMAP.md — this phase's requirements and success criteria
-- Repo context: <state>/codebase/*.md if present; AGENTS.md if present
+- Repo context: <state>/codebase/*.md if present and filled (an unfilled `**Mapped:**` stub means absent); AGENTS.md if present
 - Requirements: <REQ-IDs from ROADMAP's phase details, or "none recorded">
 
 Rules: write plan files only — never STATE.md or ROADMAP.md. The phase's single landing branch is `<target — the CONTEXT's Landing branch line, default master>`: every plan targets it — never split targets within a phase (one branch, one PR per phase). Follow your persona's output contract exactly.
