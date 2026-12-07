@@ -204,7 +204,18 @@ Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-
 **Watching the run (opt-in, user-run — never the skill's)**: `bash .agents/skills/shippEdd/scripts/watch-run.sh <state> <NN> <slug> research <id>` blocks with ~60s heartbeats until the run resolves — exit 0 done (`<NN>-RESEARCH.md` present) · 2 failed (recovery: clear the blocker, redispatch `--force`) · 4 timeout. The same engine watches implement's plan runs (`plan` kind) and review's verify runs (`verify` kind). Watching is a convenience — products are truth, and nothing here waits on the watcher.
 
 **The products gate** — RESEARCH.md is an input to the planner (step 6) and to plan approval (step 7). Products first (markers advisory, for live-watching only):
-- `<NN>-RESEARCH.md` present in the phase folder — research ran; read it and digest three bullets (strongest findings, biggest risk, unanswered questions) into your context; put any decision the findings force to the user in the question format — research recommends, the user decides. Proceed. (A live `.running` marker alongside just means the run is taking its last breath — the artifact is the truth.)
+- `<NN>-RESEARCH.md` present in the phase folder — research ran; read it and digest three bullets (strongest findings, biggest risk, unanswered questions) into your context; put any decision the findings force to the user in the question format — research recommends, the user decides. Proceed. Then act on the artifact's `map-impact` frontmatter (`none` when absent — nothing happens):
+
+- **`drift`** (the map is wrong now) auto-fires a background remap — dispatch the shared scan routine with the next free run id (`codebase-scan` if the scan run dir holds no marker at all, else `codebase-scan<k>` for the smallest `k ≥ 2` with no marker), same command shape as the stub net (`--state-dir` the scan run dir); report the dispatch line verbatim and continue. Never a question — drift is a fact.
+- **`planned`** (this phase will re-architect what the map describes) puts one question to the user:
+
+  ```
+  ❓ Research flags this phase as re-architecting the codebase map. Mint a remap requirement row (REM-<NN>) that review verifies at ship — every **Mapped:** date advances past <today> before this phase ships?
+    ➡️ 1. yes — mint REM-<NN> through the grilling mint machinery into this phase's version section, and add it to ROADMAP's Requirements line
+      2. no — skip; the map ages until a later phase's research flags drift
+  ```
+
+  On yes, mint the row with the requirement text `Codebase map remap: <state>/codebase/ reflects this phase's re-architecture — every **Mapped:** date advances past <today> before ship` — the phase's plans then carry the remap work (the planner covers the REM row like any other requirement), and review's ship flip checks the dates. On no, nothing — the map ages until a later phase flags drift. (A live `.running` marker alongside just means the run is taking its last breath — the artifact is the truth.)
 - RESEARCH.md absent, marker `.running` with a **live** PID — still running: pause; say how to watch it (`bash .agents/skills/shippEdd/scripts/watch-run.sh <state> <NN> <slug> research <id>`, `bash .agents/skills/shippEdd/scripts/dispatch.sh --state-dir $home/<NN>-<slug>`, or `tail $home/<NN>-<slug>/<id>.log`) and that planning resumes the moment RESEARCH.md lands. Do not dispatch the planner without it.
 - RESEARCH.md absent, `.failed` marker or `.running` with a **dead** PID — the run never finished; put recovery to the user (clear the blocker and redispatch with `--force`, or rerun in the foreground).
 - Products ambiguous (markers claim a state the artifacts contradict) — tiebreak against the durable planning docs (REQUIREMENTS.md's rows for this phase), then treat research as not-run and redispatch.
