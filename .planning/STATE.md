@@ -1,13 +1,13 @@
 ---
-next_action: /skill:define
-progress: shipped
+next_action: /skill:review
+progress: executed
 ---
 
 # State
 
-**Phase:** 08 suite-polish-sweep — shipped — VERIFICATION PASSED (9/9 criteria · 18/18 decisions · 23/23 verifies, zero gaps); PR #105 merged (7dc3de8)
-**Next:** roadmap complete — `/skill:todo` to bank what comes next (or `/skill:define` to mint a new phase from a one-line intent), in a fresh session
-**Note:** todos 14–21 graduated pending → done at that ship; history pruned at user request — release R1 (phases 01–08 → RELEASES.md, ROADMAP/REQUIREMENTS at live content only); next archive offer fires 5 shipped phases from now
+**Phase:** 09 suite-gap-fixes — executed — 4 plans run sequentially on one agent branch and merged at phase end as the single landing PR #123 (agent/09-suite-gap-fixes/master → master, open); GAP-01…08 covered across the plans; this repo's own codebase map filled by the scan routine's first live run (`.planning/codebase/`, `**Mapped:**` 2026-12-06); mirror parent #106
+**Next:** `/skill:review` to verify coverage and ship — in a fresh session
+**Note:** release R1 archive pruned history (phases 01–08 → RELEASES.md; ROADMAP/REQUIREMENTS at live content only); next archive offer fires 5 shipped phases from now
 
 <!--
 STATE.md is the router surface. The frontmatter (next_action, progress) is the

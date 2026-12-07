@@ -5,13 +5,14 @@ Templates for the shippEdd workflow state dir. The `bootstrap` skill copies this
 - `ROADMAP.md` — phase checkbox list and the "Next up" pointer; the source of truth for what's next. Only `/skill:review` (ship) ticks boxes.
 - `STATE.md` — frontmatter `next_action` / `progress` (the machine-read surface) plus a one-glance status body.
 - `REQUIREMENTS.md` — REQ-ID table mapping every requirement to a phase.
+- RELEASES.md — the shipped history: one `## Release R<k>` entry per archive-cadence hit (ship dates, phase landing SHAs, superseded REQUIREMENTS versions), written only by `/skill:review`'s archive sweep — never hand-edited; nothing is ever deleted.
 - `config.json` — workflow toggles, written explicitly as chosen at setup.
 - `NN-CONTEXT.md` — decisions captured by `/skill:define` grilling for a phase.
-- `NN-RESEARCH.md` — background researcher output for a phase.
+- `NN-RESEARCH.md` — background researcher output for a phase; its `map-impact: none | drift | planned` frontmatter drives the codebase-map remap triggers (`drift` auto-fires a scan at define's research digest; `planned` mints a REM row grilling settles).
 - `NN-0N-PLAN.md` — executable-plan template; the planner instantiates it once per plan: `wave` / `depends_on` / `target` frontmatter + task blocks (`<files>` / `<action>` / `<verify>` / `<acceptance_criteria>`).
 - `NN-0N-SUMMARY.md` — execution-record template; each executor instantiates it at write time: `status` / `duration` / `key-files` / `requirements-completed` / `key-decisions` / `deviations` frontmatter + body.
 - `VERIFICATION.md` — requirement coverage (REQ-IDs) + decision coverage + gaps found.
 - `todos/pending/` — parked stray work from `/skill:todo`; promoted todos graduate to `todos/done/`. The capture-note template lives in the skill's `bootstrap/templates/todos/`, never in the state dir.
-- `codebase/` — four stub probes (stack, architecture, conventions, testing) the researcher fills in brownfield repos.
+- `codebase/` — four stub probes (stack, architecture, conventions, testing), filled once by the shared codebase scan (bootstrap's offer, or define's stub net at the next `/skill:define`) and remapped only when flagged — never on a calendar.
 
 **Config convention — absent = enabled:** JSON has no comments, so the rule lives here: any key missing from `config.json` (or the entire file) means the feature is **enabled**. `ui_phase` defaults to *off* at setup, so it is always written explicitly. Toggles only ever disable.
