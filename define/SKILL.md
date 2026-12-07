@@ -139,6 +139,17 @@ The frontier is empty when every branch of the tree is visited and nothing is si
 
 Free-text answers may reopen the frontier; recompute and keep going until a clean confirmation. Never start research or planning before that confirmation lands.
 
+### Minting requirements — grilling's last act
+
+When the confirmation round lands clean (the "no — lock CONTEXT.md and move on" answer), mint the phase's REQ rows before research runs. REQUIREMENTS.md is read by the verifier, review's tiebreaks, and the archive sweep — define is the author:
+
+1. **Derive rows from what grilling settled** — one row per requirement-shaped decision, constraint, or goal element, phrased testably and user-centric ("the login form validates server-side", never "auth works"). Category prefix: a short uppercase code from the phase's domain (`GAP-`, `MIR-`, `AUTH-` — ≤ 5 letters, one prefix for the whole phase), IDs numbered `01…` within the phase. Work the phase merely defers mints nothing — it parks in open questions or the todo bank.
+2. **Write them into `<state>/REQUIREMENTS.md`** — a new `## v<k> requirements (phase <NN>: <slug>)` section (`k` = one more than the highest existing `## v<j>` heading), one row each: `| <CAT>-01 | <requirement> | <NN>-<slug> | Pending |`. Fill the file's unfilled header placeholders first if they remain: `# Requirements: <name>` ← the project name from ROADMAP's `# Roadmap: <name>` H1; `**Defined:** <today>`. Idempotence: an ID that already exists anywhere in the file is never rewritten — only missing rows append, existing rows are never edited.
+3. **Point ROADMAP at them** — the phase's `### Phase <NN>:` details block: its `Requirements:` line becomes the minted IDs (e.g. `GAP-01 … GAP-08`), replacing any `none recorded` placeholder. Nothing else in ROADMAP changes — minting never ticks boxes or touches other phases.
+4. **Report one line**: `minted <first> … <last> → REQUIREMENTS.md v<k> + ROADMAP Requirements line`.
+
+REM rows (codebase-map remaps) mint through this same machinery with the `REM-` prefix and the next free REM number — but their trigger is step 4's research digest (a `map-impact: planned` flag the user accepts), not grilling.
+
 ## Step 4 — RESEARCH (conditional, background-first)
 
 Run this step iff `config.json` → `workflow.research` is enabled (absent key = enabled; absent file = enabled) **and** grilling left factual questions open in CONTEXT.md. If research is off, or the frontier resolved every fact, skip to step 5 — there is no `<NN>-RESEARCH.md` to delete (nothing scaffolds one; the researcher creates the file on demand).
