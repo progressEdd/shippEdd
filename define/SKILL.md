@@ -23,6 +23,7 @@ You are the orchestrator for the discuss→plan half of the phase loop. You inte
    ```
 
    The ➡️ line is your recommendation; the user may answer by number or free text. If your recommendation argues against the premise of your own question, reword the question first — agreeing must mean yes.
+   Exception — clarification pacing (step 3): a reply that asks for explanation rather than deciding is not an answer; prose explanation between rounds, options only on actual questions.
 3. **Facts are yours, decisions are the user's** — anything readable from the repo, the state dir, or resolvable by a subagent is a fact you resolve without asking. Only genuine preferences become questions.
 4. **Decisions land in CONTEXT.md as they settle** — never batched at the end. The decisions table is the durable record; a lost session loses nothing.
 5. **Absent = default** — a missing config key means the feature is enabled; a missing file means the default path.
@@ -126,6 +127,14 @@ Then up to 3 questions, numbered so the user can answer "Q1: 2, Q3: free text":
   ➡️ 1. <recommended answer>
     2. <option>
 ```
+
+### Clarification replies pause the frontier
+
+A reply that asks for explanation — "what does mint mean here?", "I don't follow", "leaning towards 1, but I don't understand" — is not an answer; it pauses the frontier:
+
+- **Nothing settles.** The round's questions stay open: the ledger is unchanged, nothing carries forward, the frontier does not advance — and the next question battery never fires while the user's questions are unresolved.
+- **Explain in plain prose — no options, no new questions.** Answer the confused question(s) to coworker-explainable depth: what the choice is, why it exists, and the tradeoffs between the options. The bar is understanding, not answerability — a clarification is done when the user could explain the decision to a coworker off the top of their head, not when the question becomes answerable.
+- **Then re-ask the same questions, unchanged, in the standard format.** Only a real answer — by number, or free text that decides — settles a question and lets the frontier advance.
 
 ### Recording decisions — as they settle
 
