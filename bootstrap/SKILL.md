@@ -23,6 +23,7 @@ All paths below are relative to this skill's folder (`templates/`, `personas/`, 
    ```
 
    The ➡️ line is your recommendation; the user may answer by number ("Q2.1: 1") or free text. Follow-ups (a custom path, a differing persona) extend the current block's theme; a block that would exceed 5 questions splits its remainder into the block's next turn, same theme, same count. The skip-the-wizard escape (offered after step 1) resolves every question to its ➡️ recommendation instead of asking.
+   Clarification exception (todo 24): a reply that asks for explanation rather than answering pauses the block — answer it in plain prose to coworker-explainable depth (what the choice is, why it exists, what it trades off), with no options and no new questions, then re-ask the same question in the standard format. All of the user's questions are answered before the next question battery fires; only a real answer — by number or free text that decides — settles a question.
 3. **Zero side effects before the confirmation gate** — everything above the gate is reading and asking. No file is created, modified, or committed until the user approves the complete write list (see *Confirmation gate*).
 4. **Repair, never overwrite** — existing files are read and left alone. Templates fill gaps only; `<placeholders>` inside an existing file belong to its author.
 5. **Absent = default** — write config only for non-default choices (see *Persistence rules*).
