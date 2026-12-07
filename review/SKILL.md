@@ -215,7 +215,7 @@ Runs only on `## VERIFICATION PASSED` or "every gap accepted" — never with an 
       ```
 
       An unresolved phase is recorded as `not resolvable from git history` — never guessed, never hand-injected.
-   2. **Append the release entry** to `<state>/RELEASES.md` (create the file with a `# Releases: shippEdd` header if absent) as the next `## Release R<k> — <YYYY-MM-DD>` heading, where `k` = the number of existing `## Release` headings + 1 and the date is today's:
+   2. **Append the release entry** to `<state>/RELEASES.md` (create the file with a `# Releases: <project-name>` header if absent — `<project-name>` derived from ROADMAP's `# Roadmap: <name>` H1: `name="$(sed -n 's/^# Roadmap: //p' <state>/ROADMAP.md | head -n1)"`; never hardcoded, never invented — an unfilled template placeholder passes through as-is) as the next `## Release R<k> — <YYYY-MM-DD>` heading, where `k` = the number of existing `## Release` headings + 1 and the date is today's:
 
       ```markdown
       ## Release R<k> — <YYYY-MM-DD>
@@ -234,7 +234,7 @@ Runs only on `## VERIFICATION PASSED` or "every gap accepted" — never with an 
       </details>
       ```
    3. **Clear ROADMAP to live content only**: delete every ticked `- [x] **Phase` line under `## Phases` (keep unchecked ones); delete every archived phase's `### Phase <NN>:` details block under `## Phase details` (keep live phases' blocks, including their `Plans:` lists); keep only unshipped rows in the `## Progress` table. `## Overview`, `## Next up`, and the conventions comment stay.
-   4. **Fold REQUIREMENTS.md**: keep the `# Requirements: shippEdd` header and the current (highest) `## v<k> requirements` section in place, verbatim; every earlier `## v<j> requirements` section moves verbatim into the release entry's details block (step 2).
+   4. **Fold REQUIREMENTS.md**: keep the `# Requirements: <project-name>` header (whatever project name the file already carries — verbatim, never rewritten) and the current (highest) `## v<k> requirements` section in place, verbatim; every earlier `## v<j> requirements` section moves verbatim into the release entry's details block (step 2).
    5. **Commit** (same tracked check as step 1): `git add -- <state>` and, if anything staged, `git commit -m "chore(<NN>-<slug>): archive — release R<k>, ROADMAP pruned to live content"`. Report one line: `archive R<k> — phases <first>..<last> → RELEASES.md`.
 7. **Phase PR body** (todo 17, decisions 10 + 12) — iff the disposition is `pr` (resolve with `bash .agents/skills/shippEdd/scripts/runs-dir.sh disposition` — absent key = `pr`): the phase's single PR was opened by merge-back at phase end; ship composes its final body by EDITING that PR — never creating a second one, never merging it (the user's merge is the final review gate; ship completes with the PR open). `<target>` is the phase's landing branch (every plan's `target` frontmatter — one branch per phase). Locate the PR:
 
