@@ -23,6 +23,7 @@ You are the orchestrator for the discuss→plan half of the phase loop. You inte
    ```
 
    The ➡️ line is your recommendation; the user may answer by number or free text. If your recommendation argues against the premise of your own question, reword the question first — agreeing must mean yes.
+   Exception — clarification pacing (step 3): a reply that asks for explanation rather than deciding is not an answer; prose explanation between rounds, options only on actual questions.
 3. **Facts are yours, decisions are the user's** — anything readable from the repo, the state dir, or resolvable by a subagent is a fact you resolve without asking. Only genuine preferences become questions.
 4. **Decisions land in CONTEXT.md as they settle** — never batched at the end. The decisions table is the durable record; a lost session loses nothing.
 5. **Absent = default** — a missing config key means the feature is enabled; a missing file means the default path.
@@ -45,7 +46,7 @@ Read (never ask for) the state:
 - `<state>/STATE.md` — where the loop stands
 - `<state>/ROADMAP.md` — the source of truth for what's next
 - `<state>/config.json` — workflow toggles (absent file = all defaults)
-- `<state>/codebase/*.md` — the codebase map, if bootstrap ran the probes (skim it now; step 4 points research at it)
+- `<state>/codebase/*.md` — the codebase map, if filled: an unfilled `**Mapped:** <YYYY-MM-DD>` stub means absent — treat a stub as no map (skim a filled map now; step 4 points research at it, and the stub net below fills a stubbed one)
 
 **Determine the target phase**: the phase named under ROADMAP's `## Next up` if it is unchecked under `## Phases`; otherwise the first unchecked phase there.
 
@@ -57,6 +58,14 @@ Read (never ask for) the state:
   ```
   On yes: derive a short slug and one-line goal from the answer, append the phase to `## Phases` and a matching `### Phase <NN>` details block (goal, requirements "from grilling", empty `Plans:` list) to ROADMAP, and point `## Next up` at it. `<NN>` is the next integer, zero-padded to two digits. Then continue.
 - **Resume**: if the target phase's folder already exists, read its `NN-CONTEXT.md` decisions table and any `NN-*-PLAN.md` files. Settled decisions are locked — never re-ask them. A phase that already has plans gets one question: replan (your edits go to the planner, step 6) or stop and head for `/skill:implement`. A resume that edits decisions or plans re-syncs the GitHub mirror at its next approval — step 7's capture sweep IS the re-sync (idempotent, never-block).
+
+**Stub net — the one background codebase fill (at most once per repo).** If any of the four map files still carries the unfilled stub (`grep -q '^\*\*Mapped:\*\* <' <state>/codebase/*.md`) and the scan run dir (`$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan/`) holds no `codebase-scan*` marker of any state (`.running`, `.done`, or `.failed` — the once-per-repo guard: a prior fill or attempt counts, live or dead), dispatch the shared scan routine — greenfield and brownfield alike:
+
+```bash
+bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan"
+```
+
+(passing `--model <id>` only if `.pi/planning.json` has a `models.researcher` entry naming a concrete model id). Report dispatch.sh's output line verbatim and continue — grilling never waits on the scan; the map lands in `<state>/codebase/` when the run finishes. When a marker exists instead (a fill already ran, is running, or failed), never auto-fire again: a `.failed` or dead-PID `.running` marker gets one recovery offer (the same command with `--force`), a done or live run gets a one-line status note.
 
 Report a two-line summary (phase target, toggles in effect), then scaffold.
 
@@ -119,6 +128,14 @@ Then up to 3 questions, numbered so the user can answer "Q1: 2, Q3: free text":
     2. <option>
 ```
 
+### Clarification replies pause the frontier
+
+A reply that asks for explanation — "what does mint mean here?", "I don't follow", "leaning towards 1, but I don't understand" — is not an answer; it pauses the frontier:
+
+- **Nothing settles.** The round's questions stay open: the ledger is unchanged, nothing carries forward, the frontier does not advance — and the next question battery never fires while the user's questions are unresolved.
+- **Explain in plain prose — no options, no new questions.** Answer the confused question(s) to coworker-explainable depth: what the choice is, why it exists, and the tradeoffs between the options. The bar is understanding, not answerability — a clarification is done when the user could explain the decision to a coworker off the top of their head, not when the question becomes answerable.
+- **Then re-ask the same questions, unchanged, in the standard format.** Only a real answer — by number, or free text that decides — settles a question and lets the frontier advance.
+
 ### Recording decisions — as they settle
 
 After each round, update `<state>/phases/<NN>-<slug>/<NN>-CONTEXT.md` immediately (never batched at the end):
@@ -138,6 +155,17 @@ The frontier is empty when every branch of the tree is visited and nothing is si
 ```
 
 Free-text answers may reopen the frontier; recompute and keep going until a clean confirmation. Never start research or planning before that confirmation lands.
+
+### Minting requirements — grilling's last act
+
+When the confirmation round lands clean (the "no — lock CONTEXT.md and move on" answer), mint the phase's REQ rows before research runs. REQUIREMENTS.md is read by the verifier, review's tiebreaks, and the archive sweep — define is the author:
+
+1. **Derive rows from what grilling settled** — one row per requirement-shaped decision, constraint, or goal element, phrased testably and user-centric ("the login form validates server-side", never "auth works"). Category prefix: a short uppercase code from the phase's domain (`GAP-`, `MIR-`, `AUTH-` — ≤ 5 letters, one prefix for the whole phase), IDs numbered `01…` within the phase. Work the phase merely defers mints nothing — it parks in open questions or the todo bank.
+2. **Write them into `<state>/REQUIREMENTS.md`** — a new `## v<k> requirements (phase <NN>: <slug>)` section (`k` = one more than the highest existing `## v<j>` heading), one row each: `| <CAT>-01 | <requirement> | <NN>-<slug> | Pending |`. Fill the file's unfilled header placeholders first if they remain: `# Requirements: <name>` ← the project name from ROADMAP's `# Roadmap: <name>` H1; `**Defined:** <today>`. Idempotence: an ID that already exists anywhere in the file is never rewritten — only missing rows append, existing rows are never edited.
+3. **Point ROADMAP at them** — the phase's `### Phase <NN>:` details block: its `Requirements:` line becomes the minted IDs (e.g. `GAP-01 … GAP-08`), replacing any `none recorded` placeholder. Nothing else in ROADMAP changes — minting never ticks boxes or touches other phases.
+4. **Report one line**: `minted <first> … <last> → REQUIREMENTS.md v<k> + ROADMAP Requirements line`.
+
+REM rows (codebase-map remaps) mint through this same machinery with the `REM-` prefix and the next free REM number — but their trigger is step 4's research digest (a `map-impact: planned` flag the user accepts), not grilling.
 
 ## Step 4 — RESEARCH (conditional, background-first)
 
@@ -185,7 +213,18 @@ Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-
 **Watching the run (opt-in, user-run — never the skill's)**: `bash .agents/skills/shippEdd/scripts/watch-run.sh <state> <NN> <slug> research <id>` blocks with ~60s heartbeats until the run resolves — exit 0 done (`<NN>-RESEARCH.md` present) · 2 failed (recovery: clear the blocker, redispatch `--force`) · 4 timeout. The same engine watches implement's plan runs (`plan` kind) and review's verify runs (`verify` kind). Watching is a convenience — products are truth, and nothing here waits on the watcher.
 
 **The products gate** — RESEARCH.md is an input to the planner (step 6) and to plan approval (step 7). Products first (markers advisory, for live-watching only):
-- `<NN>-RESEARCH.md` present in the phase folder — research ran; read it and digest three bullets (strongest findings, biggest risk, unanswered questions) into your context; put any decision the findings force to the user in the question format — research recommends, the user decides. Proceed. (A live `.running` marker alongside just means the run is taking its last breath — the artifact is the truth.)
+- `<NN>-RESEARCH.md` present in the phase folder — research ran; read it and digest three bullets (strongest findings, biggest risk, unanswered questions) into your context; put any decision the findings force to the user in the question format — research recommends, the user decides. Proceed. Then act on the artifact's `map-impact` frontmatter (`none` when absent — nothing happens):
+
+- **`drift`** (the map is wrong now) auto-fires a background remap — dispatch the shared scan routine with the next free run id (`codebase-scan` if the scan run dir holds no marker at all, else `codebase-scan<k>` for the smallest `k ≥ 2` with no marker), same command shape as the stub net (`--state-dir` the scan run dir); report the dispatch line verbatim and continue. Never a question — drift is a fact.
+- **`planned`** (this phase will re-architect what the map describes) puts one question to the user:
+
+  ```
+  ❓ Research flags this phase as re-architecting the codebase map. Mint a remap requirement row (REM-<NN>) that review verifies at ship — every **Mapped:** date advances past <today> before this phase ships?
+    ➡️ 1. yes — mint REM-<NN> through the grilling mint machinery into this phase's version section, and add it to ROADMAP's Requirements line
+      2. no — skip; the map ages until a later phase's research flags drift
+  ```
+
+  On yes, mint the row with the requirement text `Codebase map remap: <state>/codebase/ reflects this phase's re-architecture — every **Mapped:** date advances past <today> before ship` — the phase's plans then carry the remap work (the planner covers the REM row like any other requirement), and review's ship flip checks the dates. On no, nothing — the map ages until a later phase flags drift. (A live `.running` marker alongside just means the run is taking its last breath — the artifact is the truth.)
 - RESEARCH.md absent, marker `.running` with a **live** PID — still running: pause; say how to watch it (`bash .agents/skills/shippEdd/scripts/watch-run.sh <state> <NN> <slug> research <id>`, `bash .agents/skills/shippEdd/scripts/dispatch.sh --state-dir $home/<NN>-<slug>`, or `tail $home/<NN>-<slug>/<id>.log`) and that planning resumes the moment RESEARCH.md lands. Do not dispatch the planner without it.
 - RESEARCH.md absent, `.failed` marker or `.running` with a **dead** PID — the run never finished; put recovery to the user (clear the blocker and redispatch with `--force`, or rerun in the foreground).
 - Products ambiguous (markers claim a state the artifacts contradict) — tiebreak against the durable planning docs (REQUIREMENTS.md's rows for this phase), then treat research as not-run and redispatch.
@@ -224,7 +263,7 @@ Inputs — read them all before writing:
 - Phase dir: <state>/phases/<NN>-<slug>/ — <NN>-CONTEXT.md (locked decisions, constraints, UI spec) and <NN>-RESEARCH.md if present
 - Plan template: `.agents/skills/shippEdd/bootstrap/templates/NN-0N-PLAN.md` — the skill's own template (nothing scaffolds a copy in the phase dir); instantiate it as <state>/phases/<NN>-<slug>/<NN>-01-PLAN.md, <NN>-02-PLAN.md, … one file per plan
 - Roadmap: <state>/ROADMAP.md — this phase's requirements and success criteria
-- Repo context: <state>/codebase/*.md if present; AGENTS.md if present
+- Repo context: <state>/codebase/*.md if present and filled (an unfilled `**Mapped:**` stub means absent); AGENTS.md if present
 - Requirements: <REQ-IDs from ROADMAP's phase details, or "none recorded">
 
 Rules: write plan files only — never STATE.md or ROADMAP.md. The phase's single landing branch is `<target — the CONTEXT's Landing branch line, default master>`: every plan targets it — never split targets within a phase (one branch, one PR per phase). Follow your persona's output contract exactly.
