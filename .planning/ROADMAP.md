@@ -6,11 +6,11 @@
 
 ## Next up
 
-**⏭️ 09-suite-gap-fixes** — the six audited suite-lifecycle gaps (todo 23), define's grilling clarification-pacing fix (todo 24), plus the one shared codebase-scan routine (todo 22), minted from banked todos 22–24. Start it with `/skill:define`.
+**none — roadmap complete**
 
 ## Phases
 
-- [ ] **Phase 09: suite-gap-fixes** — close the six audited suite-lifecycle gaps, fix define's clarification pacing, and land the one shared codebase-scan routine with its flag-driven remap triggers (todos 22–24)
+- [x] **Phase 09: suite-gap-fixes** — close the six audited suite-lifecycle gaps, fix define's clarification pacing, and land the one shared codebase-scan routine with its flag-driven remap triggers (todos 22–24)
 
 ## Phase details
 
@@ -35,7 +35,7 @@ Plans:
 
 | Phase | Plans complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 09 `suite-gap-fixes` | 0/4 | Planned | — |
+| 09 `suite-gap-fixes` | 4/4 | Shipped | 2026-12-08 |
 
 <!--
 Conventions:
