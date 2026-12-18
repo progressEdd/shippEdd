@@ -9,7 +9,7 @@ A phase-loop workflow for your AI coding agent: work travels an explicit, verifi
 |-------|-----|
 | `/skill:bootstrap` | Once per repo — the onboarding wizard. Scaffolds the planning skeleton (`.planning/`: `ROADMAP.md`, `STATE.md`, `REQUIREMENTS.md`, `config.json`) and wires the subagent personas into your harness. |
 | `/skill:define` | Grills the roadmap's next phase. Decisions settle into the phase's `CONTEXT.md` the moment they're made; a planner turns them into task-block plans with runnable verify commands. |
-| `/skill:implement` | Executes the plans **unattended** in the phase's single agent worktree. Each plan lands a `SUMMARY`; one merge at phase end opens the phase's single PR. |
+| `/skill:implement` | Executes the plans **unattended** in the phase's single implement worktree (`shippedd/implement/phase-<NN>-<slug>` branch). Each plan lands a `SUMMARY`; one merge at phase end opens the phase's single PR. |
 | `/skill:review` | Dispatches a **fresh-context verifier** that actually runs every verify command and writes `VERIFICATION.md`. Gaps become fix plans that loop back through implement; a green verdict ships. |
 | `/skill:todo` | The intake valve — bank stray work mid-anything; promote the pile to a phase later. |
 | `/skill:wayfind` | Lost? Reads the state off disk and hands you position, run board, and the one command to type. |
