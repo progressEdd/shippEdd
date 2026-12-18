@@ -24,7 +24,7 @@ shippEdd is also nested (`.agents/skills/shippEdd/<skill>/SKILL.md`), so a singl
 
 ## Research
 
-- Banked from open GitHub issue #125 (progressEdd/shippEdd).
+- Banked from GitHub issue #125 (progressEdd/shippEdd) — closed 2026-12-18 at ship of phase 10: the docs-only half landed in PR #139 (README caveat + subtree-add path, CCS-07); this todo is the banked deeper half (the link hook machinery).
 - The host repo's `.claude/hooks/link-skills.sh` already solves this:
 - It's registered as a `SessionStart` hook in `.claude/settings.json`: `sh "$CLAUDE_PROJECT_DIR/.claude/hooks/link-skills.sh"`.
 - It globs both `*/SKILL.md` and `*/*/SKILL.md` under `.agents/skills/` and creates the relative symlink `.claude/skills/<skill> → ../../.agents/skills/<rel>`. The nested shippEdd layout is flattened to `.claude/skills/{bootstrap,define,implement,review,todo,wayfind}`.
