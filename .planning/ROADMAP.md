@@ -6,12 +6,12 @@
 
 ## Next up
 
-**Phase 10: claude-code-support** — deliver the 2 promoted todos (25–26): root shippEdd work in a `shippedd/phase` branch tree and wire Claude headless permissions/`--model`, plus the README's Claude Code skills caveat
+**none — roadmap complete**
 
 ## Phases
 
 - [x] **Phase 09: suite-gap-fixes** — close the six audited suite-lifecycle gaps, fix define's clarification pacing, and land the one shared codebase-scan routine with its flag-driven remap triggers (todos 22–24)
-- [ ] **Phase 10: claude-code-support** — deliver the 2 promoted todos (25–26): root shippEdd work in a `shippedd/phase` branch tree and wire Claude headless permissions/`--model`, plus the README's Claude Code skills caveat (todos 25–26)
+- [x] **Phase 10: claude-code-support** — deliver the 2 promoted todos (25–26): root shippEdd work in a `shippedd/phase` branch tree and wire Claude headless permissions/`--model`, plus the README's Claude Code skills caveat (todos 25–26)
 
 ## Phase details
 
@@ -53,7 +53,7 @@ Plans:
 | Phase | Plans complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 09 `suite-gap-fixes` | 4/4 | Shipped | 2026-12-08 |
-| 10 `claude-code-support` | 0/0 | Not started | — |
+| 10 `claude-code-support` | 4/4 | Shipped | 2026-12-18 |
 
 <!--
 Conventions:

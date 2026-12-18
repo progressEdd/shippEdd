@@ -1,12 +1,12 @@
 ---
-next_action: /skill:review
-progress: executed
+next_action: /skill:define
+progress: shipped
 ---
 
 # State
 
-**Phase:** 10 claude-code-support — executed — 4 plans run sequentially on one implement branch, merged at phase end into master, the phase's landing branch (PR #139, disposition: pr); awaiting review
-**Next:** `/skill:review` to verify coverage and ship
+**Phase:** 10 claude-code-support — shipped — PASSED — ready to ship (requirements 8/8 · decisions 8/8 · gaps none — five recorded deviations, none unaccepted); PR #139 composed, awaiting the user's merge
+**Next:** roadmap complete — `/skill:todo` to bank what comes next, or `/skill:define` to mint a new phase from a one-line intent
 **Note:** R2's first phase — the prior roadmap shipped as R1 on 2026-12-08; todos 25–26 stay in `todos/pending/` until review's ship sweep graduates them
 
 <!--
