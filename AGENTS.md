@@ -20,4 +20,5 @@ This repo runs **shippEdd** — a phase loop (discuss → research → plan → 
 
 - Workflow state lives in `.planning/`. `ROADMAP.md` is the source of truth for what's next; `STATE.md` frontmatter (`next_action`, `progress`) is the machine-read surface.
 - Phases advance **only** via explicit skills: `/skill:define`, `/skill:implement`, `/skill:review`. Nothing auto-fires.
+- Suite-minted run branches live in the `shippedd/` branch tree: `shippedd/research/phase-<NN>-<slug>` for research dispatches (a label, discarded once RESEARCH.md lands) and `shippedd/implement/phase-<NN>-<slug>` for a phase's implementation (forked from the landing branch, one per phase, merged back once at phase end, then deleted). Worktrees mirror the branch path under `02-worktrees/` and are removed at merge-back — never `agent/…` names, never a target suffix. The legacy `agent/06…09` remote branches predate the convention and stay as-is.
 - Stray work → `/skill:todo`. Lost → `/skill:wayfind`.
