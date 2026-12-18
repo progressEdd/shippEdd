@@ -7,7 +7,7 @@
 # Usage: runs-dir.sh <what>   — prints exactly one line:
 #   home          the runs home (markers, logs, prompt files, ledgers), absolute
 #   mode          work-context mode: "worktrees" | "branch"
-#   worktree-base the dir agent worktrees are created under (worktrees mode), absolute
+#   worktree-base the dir run worktrees are created under (worktrees mode; shippEdd/<kind>/phase-… worktrees mirror their branch path), absolute
 #   display       "relative" | "absolute" — how receipts and docs print paths
 #   disposition   "pr" | "auto-merge" — how merge-back lands finished work
 #   archive-cadence  N — review's archive offer fires every N shipped phases

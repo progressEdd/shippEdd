@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shippEdd merge-back, phase-end (EXEC-07 as revised by AUTO-04/AUTO-05 and
-# phase 08 todo 14). Orchestrator-owned merge of the phase's ONE agent
-# branch into the named target — the phase's landing branch — in the
+# phase 08 todo 14, and phase 10 CCS-01). Orchestrator-owned merge of the phase's
+# ONE implement branch (shippedd/implement/phase-<NN>-<slug>) into the named target — the phase's landing branch — in the
 # target's own checkout, run ONCE at phase end (no mid-loop merges). Validates the
 # recorded fork base before the merge — drift or conflict halts with a
 # handoff naming every stranded artifact; nothing is silently resolved.
@@ -19,7 +19,7 @@ root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 shared="$(cd "$(dirname "$0")/../.." && pwd)/scripts"
 state="${1:?usage: merge-back.sh <state-dir> <NN> <slug> <target-branch>}"
 nn="${2:?NN required}"; slug="${3:?slug required}"; target="${4:?target branch required}"
-agent="agent/$nn-$slug/$target"
+agent="shippedd/implement/phase-$nn-$slug"     # CCS-01, todo 25: the phase's one implement branch
 tgt_dir="$("$shared/runs-dir.sh" home)/$nn-$slug/$target"
 mode="$("$shared/runs-dir.sh" mode)"
 disposition="$("$shared/runs-dir.sh" disposition)"
@@ -55,11 +55,11 @@ git rev-parse --verify --quiet "refs/heads/$target" >/dev/null \
 
 # Idempotence first: already landed → nothing to do, no attempt burned.
 if ! git rev-parse --verify --quiet "refs/heads/$agent" >/dev/null; then
-  if git log "$target" --merges --grep "merge($nn-$slug/$target):" -1 --format=%H 2>/dev/null | grep -q .; then
-    echo "landed $nn-$slug/$target → $target (already merged — nothing to do)"
+  if git log "$target" --merges --grep "merge($agent):" -1 --format=%H 2>/dev/null | grep -q .; then
+    echo "landed $agent → $target (already merged — nothing to do)"
     exit 0
   fi
-  echo "HALT: no agent branch '$agent' and no merge($nn-$slug/$target): commit on $target — nothing to merge" >&2
+  echo "HALT: no implement branch '$agent' and no merge($agent): commit on $target — nothing to merge" >&2
   exit 1
 fi
 
@@ -81,7 +81,7 @@ agent_wt="$(git worktree list --porcelain | awk -v want="refs/heads/$agent" '
   bra == want && !det { print wt; exit }
 ')"
 if [ "$mode" = branch ]; then
-  wt="$root"                      # the main checkout holds the agent branch
+  wt="$root"                      # the main checkout holds the implement branch
   agent_wt=""
   dirty="$(git -C "$wt" status --porcelain)"
   if [ -n "$dirty" ] && printf '%s\n' "$dirty" | grep -v " $state/phases/" | grep -q .; then
@@ -98,7 +98,7 @@ echo "precheck $nn-$slug/$target → $target (checkout $(disp "${wt#"$root"/}"))
 fork_base="$(cat "$tgt_dir/fork-base")"
 mb="$(git merge-base "$agent" "$target")"
 if [ "$mb" != "$fork_base" ]; then
-  echo "DRIFT: $agent stranded — forked at $(git rev-parse --short "$fork_base"), but merge-base with $target is $(git rev-parse --short "$mb"); worktree $(disp "${agent_wt:-$tgt_dir}") (agent branch checkout) left in place. Recover: inspect $agent, then either re-record $tgt_dir/fork-base (if $target's advance is legitimate) or re-plan the slice." >&2
+  echo "DRIFT: $agent stranded — forked at $(git rev-parse --short "$fork_base"), but merge-base with $target is $(git rev-parse --short "$mb"); worktree $(disp "${agent_wt:-$tgt_dir}") (implement branch checkout) left in place. Recover: inspect $agent, then either re-record $tgt_dir/fork-base (if $target's advance is legitimate) or re-plan the slice." >&2
   exit 1
 fi
 
@@ -146,7 +146,7 @@ if [ "$disposition" = pr ]; then
   [ -n "$remote" ] || pr_fallback "no git remote"
   gh auth status >/dev/null 2>&1 || pr_fallback "gh not authenticated"
   if url="$(gh pr view "$agent" --json url -q .url 2>/dev/null)" && [ -n "$url" ]; then
-    echo "PR $url (already open) — agent branch $agent; nothing to do (disposition: pr)"
+    echo "PR $url (already open) — implement branch $agent; nothing to do (disposition: pr)"
     exit 0
   fi
   git push "$remote" "$agent" || pr_fallback "git push to $remote failed"
@@ -179,12 +179,12 @@ if [ "$mode" = branch ]; then
   git -C "$wt" checkout --quiet "$target" \
     || { echo "HALT: main checkout '$wt' could not switch back to $target — resolve by hand" >&2; exit 1; }
 fi
-if ! git -C "$wt" merge --no-ff --no-edit "$agent" -m "merge($nn-$slug/$target): phase $nn-$slug into $target"; then
+if ! git -C "$wt" merge --no-ff --no-edit "$agent" -m "merge($agent): phase $nn-$slug into $target"; then
   git -C "$wt" merge --abort
   if [ "$mode" = branch ]; then
     git -C "$wt" checkout --quiet "$agent"   # restore the stranded branch's checkout
   fi
-  echo "CONFLICT: $agent stranded — worktree $(disp "${agent_wt:-$tgt_dir}") (agent branch checkout), target $target. Recover: merge $agent into $target by hand in $wt, or resolve the collision and re-dispatch the plan." >&2
+  echo "CONFLICT: $agent stranded — worktree $(disp "${agent_wt:-$tgt_dir}") (implement branch checkout), target $target. Recover: merge $agent into $target by hand in $wt, or resolve the collision and re-dispatch the plan." >&2
   exit 1
 fi
 if [ -n "$agent_wt" ]; then
@@ -194,7 +194,7 @@ fi
 git worktree prune
 git -C "$wt" branch -d "$agent" \
   || { echo "HALT: branch $agent could not be deleted after merge — inspect manually" >&2; exit 1; }
-echo "merged $nn-$slug/$target → $target ($(git rev-parse --short "$target")) · worktree removed · branch $agent deleted"
+echo "merged $agent → $target ($(git rev-parse --short "$target")) · worktree removed · branch $agent deleted"
 if [ -x "$mirror" ]; then
   bash "$mirror" "$state" "$nn" "$slug" close-plan "$target" >&2 || true   # MIR-06: guarded, state-checked, idempotent, never-block
 fi
