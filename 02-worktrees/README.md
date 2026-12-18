@@ -41,7 +41,7 @@ shippEdd's dispatched work lives in its own branch tree — run-kind namespaced,
 - `shippedd/research/phase-<NN>-<slug>` — background research dispatches (a label; discarded once the phase's RESEARCH.md lands)
 - `shippedd/implement/phase-<NN>-<slug>` — a phase's implementation steps: forked from the landing branch, shared sequentially by the phase's plans, merged back once at phase end, then deleted
 
-Worktrees mirror the branch path: `02-worktrees/shippedd/implement/phase-<NN>-<slug>` is the phase's implement worktree, removed at merge-back. No `agent/…` prefixes, no target suffixes. The legacy `agent/06…09` remote branches predate this convention and stay as-is.
+Worktrees mirror the branch path: `02-worktrees/shippedd/implement/phase-<NN>-<slug>` is the phase's implement worktree, removed at merge-back. No `agent/…` prefixes, no target suffixes. The legacy `agent/06…09` branches were renamed into this tree on 2026-12-18 (merged trunk-side twins removed — no slot); no `agent/…` refs remain.
 
 ## Quick Setup
 
