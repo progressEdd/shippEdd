@@ -208,6 +208,7 @@ Runs only on `## VERIFICATION PASSED` or "every gap accepted" — never with an 
       Master landing SHA — era-aware, first hit wins, newest match (the `merge_sha()` chain law from `scripts/gh-mirror.sh`, at phase granularity — 07-RESEARCH Q1):
 
       ```bash
+      git log master --merges --grep "merge(shippedd/implement/phase-<NN>-<slug>)" -1 --format='%h %cI %s'  # phase 10+ era (the implement-branch bubble)
       git log master --merges --grep "merge(<NN>-<slug>/" -1 --format='%h %cI %s'         # per-phase / per-plan gate bubbles (phases 03+; the newest closes the phase)
       git log master --merges --grep "agent/<NN>-<slug>/master" -1 --format='%h %cI %s'   # PR-disposition landings (phase 06+ era)
       git log master --grep "(<NN>-" -1 --format='%h %cI %s'                              # conventional plan-id commits (phases 01/02, linear era)
@@ -239,13 +240,13 @@ Runs only on `## VERIFICATION PASSED` or "every gap accepted" — never with an 
 7. **Phase PR body** (todo 17, decisions 10 + 12) — iff the disposition is `pr` (resolve with `bash .agents/skills/shippEdd/scripts/runs-dir.sh disposition` — absent key = `pr`): the phase's single PR was opened by merge-back at phase end; ship composes its final body by EDITING that PR — never creating a second one, never merging it (the user's merge is the final review gate; ship completes with the PR open). `<target>` is the phase's landing branch (every plan's `target` frontmatter — one branch per phase). Locate the PR:
 
    ```bash
-   gh pr view "agent/<NN>-<slug>/<target>" --json url -q .url
+   gh pr view "shippedd/implement/phase-<NN>-<slug>" --json url -q .url
    ```
 
    - **PR located** — compose the final body per this skill's `review/pr-format.md` (Summary / Evidence / Merge Danger), building from the phase's products: the SUMMARYs (what changed — the Summary view), VERIFICATION.md (the verdict, its counts, before/after evidence pairs), and the takeaways body merge-back left as the starting draft. PRESERVE the existing body's `Closes #N` lines verbatim — the mirror's plan issues close when the user merges. Write the body to a scratch file, then:
 
      ```bash
-     gh pr edit "agent/<NN>-<slug>/<target>" --title "Phase <NN>-<slug>: <goal>" --body-file <scratch file>
+     gh pr edit "shippedd/implement/phase-<NN>-<slug>" --title "Phase <NN>-<slug>: <goal>" --body-file <scratch file>
      ```
 
    - **No PR to edit** (merge-back left a `PR unavailable: …` receipt — no gh, no remote, or the push failed; or the PR was already hand-merged) — relay ONE line naming the situation and the hand-run command from merge-back's receipt; nothing blocks the ship.
