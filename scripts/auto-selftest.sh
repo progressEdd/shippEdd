@@ -32,6 +32,11 @@
 # Phase 10 re-points the fixtures to the shippEdd/implement/phase-… branch tree
 # (CCS-01, todo 25) — same cases and check count, new names; merge bubbles,
 # worktree paths, branch refs, and receipts follow the branch rename.
+# Phase 10 adds (24) the claude headless mapping: per-role --allowedTools
+# permission flags + --model passthrough, asserted via a fake claude binary
+# (todo 26, CCS-03/06).
+# Phase 10 adds (25) the denial-orphaned marker flip with the hand-apply
+# recovery receipt (CCS-05).
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -742,6 +747,80 @@ printf '%s' "$out" | grep -qF '→ ~/runs/23/23-test.log' \
   && ok 'a runs home under $HOME renders ~/ in the dispatch receipt' \
   || bad "tilde receipt wrong: $out"
 rm -f "$repo/.planning/config.json"
+
+echo "case 24 — claude headless mapping: per-role --allowedTools + --model passthrough (CCS-03/06, todo 26)"
+mkdir -p "$tmp/bin-fake-claude" "$H/24-demo"
+cat > "$tmp/bin-fake-claude/claude" <<'EOF'
+#!/usr/bin/env bash
+echo "claude $*" >> "$CLAUDE_CALLS"
+cat > /dev/null
+echo "## FAKE COMPLETE"
+EOF
+chmod +x "$tmp/bin-fake-claude/claude"
+printf 'Read the persona.\n\n## Task\nYou are testing claude headless dispatch.\n' > "$H/24-demo/24-research.prompt.md"
+printf '{\n  "harness": "claude"\n}\n' > "$repo/.planning/config.json"
+: > "$tmp/claude-calls"
+run_out="$(cd "$repo" && PATH="$tmp/bin-fake-claude:$PATH" CLAUDE_CALLS="$tmp/claude-calls" \
+  bash "$D" 24-research "$H/24-demo/24-research.prompt.md" --state-dir "$H/24-demo" --role researcher --model claude-sonnet-4-6)"
+for _ in $(seq 1 50); do [ -s "$tmp/claude-calls" ] && break; sleep 0.1; done   # nohup race guard
+if grep -qF 'claude -p' "$tmp/claude-calls" \
+   && grep -qF -- '--model claude-sonnet-4-6' "$tmp/claude-calls" \
+   && grep -qF -- '--allowedTools' "$tmp/claude-calls" \
+   && grep -qF 'Edit(.planning/phases/**)' "$tmp/claude-calls" \
+   && grep -qF 'Bash(bash .agents/skills/shippEdd/scripts/state-dir.sh:*)' "$tmp/claude-calls"; then
+  ok "claude headless: -p + --model passthrough + researcher-scoped --allowedTools (CCS-03/06)"
+else
+  bad "claude mapping wrong: out=$run_out calls=$(cat "$tmp/claude-calls")"
+fi
+: > "$tmp/claude-calls"
+run_out="$(cd "$repo" && PATH="$tmp/bin-fake-claude:$PATH" CLAUDE_CALLS="$tmp/claude-calls" \
+  bash "$D" 24-01 "$H/24-demo/24-research.prompt.md" --state-dir "$H/24-demo" --role executor --wt "$tmp/24-wt" --model claude-sonnet-4-6)"
+for _ in $(seq 1 50); do [ -s "$tmp/claude-calls" ] && break; sleep 0.1; done
+if grep -qF "Edit($tmp/24-wt/**)" "$tmp/claude-calls" \
+   && grep -qF 'Edit(.planning/phases/**)' "$tmp/claude-calls"; then
+  ok "executor role: Edit scoped to the passed worktree + the state-dir SUMMARY write"
+else
+  bad "executor scope wrong: calls=$(cat "$tmp/claude-calls")"
+fi
+: > "$tmp/claude-calls"
+run_out="$(cd "$repo" && PATH="$tmp/bin-fake-claude:$PATH" CLAUDE_CALLS="$tmp/claude-calls" \
+  bash "$D" 24-bare "$H/24-demo/24-research.prompt.md" --state-dir "$H/24-demo")"
+for _ in $(seq 1 50); do [ -s "$tmp/claude-calls" ] && break; sleep 0.1; done
+if [ "$(grep -cF -- '--allowedTools' "$tmp/claude-calls" || true)" -eq 0 ]; then
+  ok "absent --role = plain claude -p (no permission flags — back-compat)"
+else
+  bad "unexpected flags: calls=$(cat "$tmp/claude-calls")"
+fi
+out="$(cd "$repo" && bash "$D" 24-noWt "$H/24-demo/24-research.prompt.md" --state-dir "$H/24-demo" --role executor 2>&1)"; rc=$?
+if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF 'error: --role executor needs --wt'; then
+  ok "executor role without --wt is refused loudly"
+else
+  bad "expected --wt refusal, got: rc=$rc out=$out"
+fi
+rm -f "$repo/.planning/config.json"
+
+echo "case 25 — denial-orphaned marker flips to .failed with the recovery receipt (CCS-05)"
+mkdir -p "$H/25-demo"
+printf '999999999\n' > "$H/25-demo/25-demo.running"
+printf 'some output\nBlocked by auto mode · /permissions to review\n' > "$H/25-demo/25-demo.log"
+w="$(bash "$W" .planning 25 demo research 25-demo 2>&1)"; wrc=$?
+if [ "$wrc" -eq 2 ] && [ -f "$H/25-demo/25-demo.failed" ] && [ ! -f "$H/25-demo/25-demo.running" ] \
+   && grep -qF 'permission denial detected' "$H/25-demo/25-demo.failed" \
+   && grep -qF '/permissions' "$H/25-demo/25-demo.failed" \
+   && printf '%s' "$w" | grep -qF 'resolved 25-demo: failed — permission denial detected'; then
+  ok "denial-orphaned .running flips to .failed; reason + hand-apply path named (CCS-05)"
+else
+  bad "deny flip wrong: rc=$wrc out=$w marker=$(cat "$H/25-demo/25-demo.failed" 2>/dev/null)"
+fi
+printf '999999999\n' > "$H/25-demo/25-clean.running"
+printf 'text-only log\n' > "$H/25-demo/25-clean.log"
+w="$(bash "$W" .planning 25 demo research 25-clean 2>&1)"; wrc=$?
+if [ "$wrc" -eq 2 ] && [ -f "$H/25-demo/25-clean.running" ] && [ ! -f "$H/25-demo/25-clean.failed" ]; then
+  ok "plain abort keeps the orphaned .running (advisory; only denials flip)"
+else
+  bad "negative case wrong: rc=$wrc"
+fi
+rm -f "$H/25-demo/25-clean.running" "$H/25-demo/25-demo.failed" "$H/25-demo/25-clean.failed"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi
