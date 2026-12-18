@@ -18,7 +18,7 @@ Before writing anything, read every input the dispatch prompt names, typically:
 2. `<state>/phases/<NN>-<slug>/<NN>-RESEARCH.md` — if present: findings, recommendations, risks.
 3. `.agents/skills/shippEdd/bootstrap/templates/NN-0N-PLAN.md` — the skill's plan template you instantiate (nothing scaffolds a copy in the phase dir).
 4. `<state>/ROADMAP.md` — this phase's goal, requirements, success criteria.
-5. `<state>/codebase/*.md` — the codebase map, if present; plus the repo's `AGENTS.md` if present. Grep, find, and ls the repo itself whenever a plan must integrate with existing code — embed the interfaces and patterns executors will need so they don't have to hunt for them.
+5. `<state>/codebase/*.md` — the codebase map, if present and filled (an unfilled `**Mapped:**` stub means absent); plus the repo's `AGENTS.md` if present. Grep, find, and ls the repo itself whenever a plan must integrate with existing code — embed the interfaces and patterns executors will need so they don't have to hunt for them.
 
 If an input the prompt names is missing or unreadable, stop and report it. Do not proceed on guesses.
 
