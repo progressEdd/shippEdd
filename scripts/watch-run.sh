@@ -12,6 +12,7 @@
 #   3  a failed plan run exhausted its 3 attempts (2 retries) — stop the
 #      loop and hand the failure dossier to the human (plan kind only)
 #   4  --timeout seconds elapsed (default 3600) with a run still unresolved
+# CCS-05 (phase 10, todo 26): a .running marker orphaned by a permission denial is flipped to .failed with the hand-apply recovery receipt by the watcher — a denied run cannot flip its own marker (mv is a Bash call).
 # Source of truth is the artifact oracle per kind; the $TMPDIR markers are
 # advisory liveness only (PID-checked — a .running marker with a dead PID
 # means aborted or crashed: failed, never forgiven). Polls every 10s;
@@ -55,6 +56,18 @@ marker_of() {  # marker file stem <dir>/<id> — plan runs keep a per-id subdir,
   printf '%s/%s' "$dir" "$1"
 }
 
+deny_flip() {  # CCS-05 (todo 26): a .running marker orphaned by a permission denial flips to
+  # .failed with the recovery receipt. Fires ONLY on a dead PID (terminal state —
+  # status_of calls this) AND a log carrying the live-evidenced denial signatures
+  # ("Blocked by auto mode" from todo 26's second occurrence, plus the broad
+  # permission net); a plain abort keeps its orphaned .running (advisory, unchanged).
+  local stem="$1"
+  [ -f "${stem}.running" ] || return 0
+  grep -qiE 'blocked by auto mode|permission' "${stem}.log" 2>/dev/null || return 0
+  mv "${stem}.running" "${stem}.failed"
+  printf 'permission denial detected — apply the harness allow rules by hand (.claude/settings.json) or via /permissions (the snippet bootstrap surfaces at setup), then redispatch --force\n' >> "${stem}.failed"
+}
+
 verdict_filled() {  # true iff VERIFICATION.md's `## Verdict` line is real (not the `<GREEN … | …>` placeholder)
   local v="$phase_dir/VERIFICATION.md"
   [ -f "$v" ] || return 1
@@ -84,6 +97,7 @@ status_of() {  # prints done | executed | blocked | inflight | failed for one ru
   if [ -f "$m.running" ]; then
     local pid; pid="$(head -n1 "$m.running" 2>/dev/null | grep -oE '[0-9]+' || true)"
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then echo inflight; return; fi
+    deny_flip "$m"   # CCS-05: a denial-orphaned marker flips with the hand-apply receipt
     echo failed   # dead PID: aborted or crashed — the marker never flips back
     return
   fi
