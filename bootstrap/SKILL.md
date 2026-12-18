@@ -158,6 +158,27 @@ The four subagent personas — planner, researcher, executor, verifier — power
 
 The chosen harness also lands in config (todo 21): write `"harness": "<token>"` to `<state>/config.json` when the choice is a named harness other than pi — pi is the absent default (a pi choice writes nothing; a rerun that switches back to pi removes the key). `custom` writes nothing (a custom dir has no dispatchable token). `dispatch.sh` reads the key to spawn background runs headlessly: pi verified live; claude / codex / omp experimental; the other tokens are refused loudly at dispatch — the full row lives in bootstrap/README.md's Configuration reference.
 
+**Claude Code harness — permission rules (todo 26, CCS-04; surfaced, never written).** When the chosen harness is `claude`, add this to the wiring conversation: headless `claude -p` runs start in the default permission mode — without allow rules every write and unlisted Bash call is denied mid-run, and Claude Code auto mode blocks a run from writing its own permission rules (live evidence, todo 26 — no shippEdd headless run may ever write them). shippEdd passes per-role `--allowedTools` flags at dispatch (dispatch.sh, CCS-03); this snippet is the user-applied project layer — the union of the run scopes. Show it, and tell the user to apply it by hand into `.claude/settings.json` (committed, binds everyone on the branch) or `.claude/settings.local.json` (gitignored, per-user), or review and save it via `/permissions` — the sanctioned path. Never write it yourself. Rules follow the canonical syntax: `Bash(<cmd>:*)` prefixes; `Edit(path)` covers every file-editing tool — no `Write(...)` rows; paths repo-root-relative (dispatch spawns runs from the repo root). Resolve `<state>` to the chosen state dir and `02-worktrees` to the runs worktrees folder before showing it:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(git:*)", "Bash(mv:*)", "Bash(cp:*)", "Bash(mkdir:*)", "Bash(mktemp:*)",
+      "Bash(printf:*)", "Bash(echo:*)", "Bash(python3:*)", "Bash(grep:*)", "Bash(sed:*)",
+      "Bash(awk:*)", "Bash(wc:*)", "Bash(test:*)", "Bash(find:*)", "Bash(ls:*)",
+      "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(cd:*)", "Bash(kill -0:*)",
+      "Bash(bash -n:*)",
+      "Bash(bash .agents/skills/shippEdd/scripts/state-dir.sh:*)",
+      "Bash(bash .agents/skills/shippEdd/scripts/runs-dir.sh:*)",
+      "Bash(bash .agents/skills/shippEdd/scripts/gh-mirror.sh:*)",
+      "Edit(<state>/**)",
+      "Edit(02-worktrees/**)"
+    ]
+  }
+}
+```
+
 **Custom (option 9):** the script stays deterministic — the format inspection is yours (the LLM). Ask for the directory, then:
 
 1. Read the named directory: list any existing agent-definition files and read one or two for format (plain md frontmatter? a `mode:` field? TOML? something else?).
@@ -280,7 +301,7 @@ Default is local markdown — the mirror is opt-in documentation on top of it, n
   ```
   On yes (the confirmation gate has already written the state dir, so config resolution is live):
   ```bash
-  bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan"
+  bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan" --role scan
   ```
   (pass `--model <id>` only if `.pi/planning.json` has a `models.researcher` entry naming a concrete model id). Report dispatch.sh's output line verbatim — the run fills the four files and flips its own marker; nothing waits on it. The scan prompt points at the suite's canonical persona (`.agents/skills/shippEdd/bootstrap/personas/researcher.md`), so a differing wired persona never blocks it and there is no inline fallback.
 - **Either way**, end with (and do not run it yourself):
@@ -302,6 +323,8 @@ I will create/modify:
       replace  <path>   (each differing persona the user chose to replace)
       keep     <path>   (each differing persona the user kept)
     skip     personas — hermes has no agents dir; subagents run as profiles in ~/.hermes/config.yaml   (hermes only — instead of the wire line)
+  CLAUDE PERMISSIONS   (harness=claude only)
+    surface  the permission allow-rules snippet — user-applied by hand (.claude/settings.json or .claude/settings.local.json) or via /permissions; never written by this wizard
   CONFIG
     write    .pi/planning.json   (only the non-default keys chosen) — or: none, all defaults
     write    <state>/config.json (toggles [+ harness] [+ github mirror: host/account/repo] [+ runs placement] [+ disposition])

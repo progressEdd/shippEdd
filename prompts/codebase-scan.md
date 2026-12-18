@@ -19,5 +19,5 @@ Every artifact follows the persona's MODE B mapper discipline exactly: file path
 
 1. Write all four artifacts named above, fully, per the MODE B discipline.
 2. Then flip this run's marker: in the scan run dir `<home>/codebase-scan/`, find the `.running` marker whose recorded PID is alive (`kill -0 <pid>` succeeds — that marker is this run; a marker with a dead PID is a stale leftover, left alone) and rename it to the same basename with a `.done` extension, e.g. `mv <home>/codebase-scan/codebase-scan.running <home>/codebase-scan/codebase-scan.done`.
-3. If you cannot complete: rename that marker to `.failed` instead and append a one-line reason to the marker file.
+3. If you cannot complete: rename that marker to `.failed` instead and append a one-line reason to the marker file. A harness permission denial (a write or Bash call refused) is a cannot-complete: never try to write your own permission rules — auto mode blocks that; reason `permission denial: <the refused call>`. If even this rename is denied, leave the marker — the watcher's denial scan flips it (CCS-05).
 Your final message must end with the sentinel: ## MAP COMPLETE (or ## MAP BLOCKED)

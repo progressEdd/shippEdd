@@ -9,7 +9,7 @@ A phase-loop workflow for your AI coding agent: work travels an explicit, verifi
 |-------|-----|
 | `/skill:bootstrap` | Once per repo — the onboarding wizard. Scaffolds the planning skeleton (`.planning/`: `ROADMAP.md`, `STATE.md`, `REQUIREMENTS.md`, `config.json`) and wires the subagent personas into your harness. |
 | `/skill:define` | Grills the roadmap's next phase. Decisions settle into the phase's `CONTEXT.md` the moment they're made; a planner turns them into task-block plans with runnable verify commands. |
-| `/skill:implement` | Executes the plans **unattended** in the phase's single agent worktree. Each plan lands a `SUMMARY`; one merge at phase end opens the phase's single PR. |
+| `/skill:implement` | Executes the plans **unattended** in the phase's single implement worktree (`shippedd/implement/phase-<NN>-<slug>` branch). Each plan lands a `SUMMARY`; one merge at phase end opens the phase's single PR. |
 | `/skill:review` | Dispatches a **fresh-context verifier** that actually runs every verify command and writes `VERIFICATION.md`. Gaps become fix plans that loop back through implement; a green verdict ships. |
 | `/skill:todo` | The intake valve — bank stray work mid-anything; promote the pile to a phase later. |
 | `/skill:wayfind` | Lost? Reads the state off disk and hands you position, run board, and the one command to type. |
@@ -78,12 +78,18 @@ What each piece is for. The three headline files answer different questions — 
 - **`phases/<NN>-<slug>/`** — one folder per phase, holding its full record: the decisions made while planning it (`CONTEXT.md`), background gathered first (`RESEARCH.md`), the work orders (`NN-YY-PLAN.md` — exact files, changes, and a command that checks each result), what was actually done (`NN-YY-SUMMARY.md`, `status: complete` = finished), fix plans for problems a check caught (`NN-FX1-PLAN.md`), and the final independent check that re-ran everything (`VERIFICATION.md`).
 ## Use shippEdd in your project
 
-Embed these skills into any repo with `git subtree`. They'll live under `.agents/skills/shippEdd/`, where agent harnesses can discover them.
+Embed these skills into any repo with `git subtree`. On pi, opencode, cursor, codex, gemini, and github copilot hosts they live under `.agents/skills/shippEdd/`, where those harnesses discover them. **Claude Code hosts are the exception**: Anthropic doesn't support the `.agents/skills/` convention — Claude Code discovers skills only under `.claude/skills/` — so install there instead (docs-only: shippEdd ships no discovery machinery, no hooks, no link scripts).
 
 ### Add
 ```bash
 git subtree add --prefix=.agents/skills/shippEdd https://github.com/progressEdd/shippEdd.git master --squash
 ```
+
+### Add (Claude Code hosts)
+```bash
+git subtree add --prefix=.claude/skills https://github.com/progressEdd/shippEdd.git master --squash
+```
+The six skills land directly where Claude Code reads them (`.claude/skills/bootstrap/SKILL.md`, …). The suite's scripts, personas, prompts, and templates ride along under the same prefix: wherever a skill references `.agents/skills/shippEdd/…`, read `.claude/skills/…` on a Claude host — same tree, different prefix (the tip below applies to any prefix). Headless `claude -p` dispatch also needs the permission rules bootstrap surfaces at setup — apply them by hand or via `/permissions`.
 
 ### Pull updates
 ```bash
