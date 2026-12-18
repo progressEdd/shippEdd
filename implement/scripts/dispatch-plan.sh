@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# shippEdd per-plan executor dispatch (EXEC-01/04/08; AUTO-02/03/05/06). Sends
-# one plan to a detached executor inside the phase's PER-TARGET agent worktree
-# — forked from the target branch HEAD when the loop first dispatches into
-# that target, re-attached on re-runs; all of a target's plans share it, one
-# executor at a time (sequential topology — a live sibling executor in the
-# same target worktree is refused below). Attempt budget: 3 dispatches per
+# shippEdd per-plan executor dispatch (EXEC-01/04/08; AUTO-02/03/05/06; CCS-01). Sends
+# one plan to a detached executor inside the phase's ONE implement worktree
+# — branch shippedd/implement/phase-<NN>-<slug>, run-kind namespaced and
+# phase-suffixed (todo 25: no agent/… prefix, no target suffix), forked from
+# the landing branch HEAD when the loop first dispatches, re-attached on
+# re-runs; all of the phase's plans share it, one executor at a time
+# (sequential topology — a live sibling executor in the same worktree is
+# refused below). Attempt budget: 3 dispatches per
 # plan (initial + 2 retries), enforced here and surfaced by watch-wave.sh;
 # counts live under $TMPDIR only (advisory-consistent with AUTO-06 — a wiped
 # tmp resets them). Repo-visible per-run state: none.
@@ -51,8 +53,11 @@ phase_runs="$("$shared/runs-dir.sh" home)/$slug_dir"
 run_dir="$phase_runs/$id"               # this plan's dispatch state
 tgt_dir="$phase_runs/$target"           # the target's shared worktree home
 wt_base="$("$shared/runs-dir.sh" worktree-base)"
-agent="agent/$slug_dir/$target"         # ONE agent branch per (phase, target)
-tgt_wt="$wt_base/$agent"                # the target's agent worktree (DISP-04 layout)
+agent="shippedd/implement/phase-$slug_dir"     # ONE implement branch per phase (CCS-01, todo 25):
+                                               # forked from the landing branch, shared sequentially by
+                                               # the phase's plans, merged back once, then deleted —
+                                               # never agent/…, never a target suffix
+tgt_wt="$wt_base/$agent"                       # the worktree mirrors the branch path (CCS-01)
 mode="$("$shared/runs-dir.sh" mode)"          # work context: worktrees | branch (DISP-04)
 
 case "$plan" in /*) ;; *) plan="$PWD/$plan" ;; esac
@@ -118,8 +123,8 @@ fi
 
 agent_wt=""
 if [ "$mode" = branch ]; then
-  # Branch mode (DISP-04): no agent worktree — the executor works on the agent
-  # branch in the MAIN CHECKOUT. The repo switches branches during the run:
+  # Branch mode (DISP-04): no implement worktree — the executor works on the
+  # implement branch in the MAIN CHECKOUT. The repo switches branches during the run:
   # invasiveness accepted (phase-05 Decision 4). Requires a clean main checkout
   # (untracked files are fine — a pending SUMMARY is the gate's to commit).
   dirty="$(git -C "$root" status --porcelain)"
@@ -143,7 +148,7 @@ else
     /^detached/  { det = 1 }
     /^branch /   { bra = substr($0, 8) }
     bra == want && !det { print wt; exit }
-  ')"   # an existing checkout of the agent branch wins — idempotence across base moves
+  ')"   # an existing checkout of the implement branch wins — idempotence across base moves
   if [ -n "$agent_wt" ]; then
     [ -f "$tgt_dir/fork-base" ] || git merge-base "$agent" "$target" > "$tgt_dir/fork-base"
     fork_note="reused $target worktree (branch $agent)"
@@ -173,7 +178,7 @@ prompt="$run_dir/$id.prompt.md"
   echo "You are executing plan $id for the shippEdd workflow (attempt $attempt_no of at most 3). Your working tree:"
   if [ "$mode" = branch ]; then
     echo "  $root"
-    echo "— the repo's MAIN CHECKOUT, switched onto the phase's agent branch $agent"
+    echo "— the repo's MAIN CHECKOUT, switched onto the phase's implement branch $agent"
     echo "(branch mode: this repo runs executors without worktrees — runs-dir.sh mode"
     echo "resolved 'branch'). The checkout is shared, sequentially, by this phase's"
     echo "plans: commits from earlier plans may already be on the branch — prior work"
@@ -183,9 +188,9 @@ prompt="$run_dir/$id.prompt.md"
     echo "and ROADMAP.md are never yours."
   else
     echo "  ${agent_wt:-$tgt_wt}"
-    echo "— the phase's agent worktree for branch $target (branch $agent). It is shared,"
-    echo "sequentially, by this phase's $target-targeting plans: commits from earlier plans"
-    echo "of this phase may already be on the branch — that is prior work to build on,"
+    echo "— the phase's implement worktree (branch $agent, forked from $target). It is"
+    echo "shared, sequentially, by this phase's plans: commits from earlier plans of this"
+    echo "phase may already be on the branch — that is prior work to build on,"
     echo "verified and continued per the idempotence law, never redone or reverted. Make"
     echo "it your working directory; every implementation change lands inside it. Two"
     echo "paths outside it are yours to use and nothing else: the plan (read-only) and the"
