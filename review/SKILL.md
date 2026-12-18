@@ -85,13 +85,13 @@ Artifact: write <state>/phases/<NN>-<slug>/VERIFICATION.md from the skill's temp
 ## Completion contract
 1. Write the artifact named above, fully, per its template.
 2. Then run: mv <run dir>/<id>.running <run dir>/<id>.done   (the phase run dir: <runs home>/<NN>-<slug>/)
-3. If you cannot complete: mv the marker to .failed and append a one-line reason to the marker file.
+3. If you cannot complete: mv the marker to .failed and append a one-line reason to the marker file. A harness permission denial (a write or Bash call refused) is a cannot-complete: never try to write your own permission rules — auto mode blocks that; reason `permission denial: <the refused call>`. If even this mv is denied, leave the marker — the watcher's denial scan flips it (CCS-05).
 Your final message must end with the sentinel: ## VERIFICATION PASSED (or ## VERIFICATION FAILED / ## VERIFICATION BLOCKED)
 ```
 
 Substitute the state dir, phase, REQ-IDs, and run id into every path — keep every path repo-relative (no absolute paths; the detached run starts at the repo root, so relative paths resolve and nothing machine-specific lands in the run dir). The completion contract is canonical — copied verbatim from the define skill's, with only the run id, the `mv` paths, and the sentinel names substituted. If `.pi/agents/verifier.md` is not installed, stop and say so — the framework's personas travel in `.pi/agents/`.
 
-Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-<slug>/<id>.prompt.md --state-dir $home/<NN>-<slug>`, passing `--model <id>` **only if** `.pi/planning.json` has a `models.verifier` entry naming a concrete model id — an absent key (or a tier word like "strong", which is not a model id) means inherit the session default.
+Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-<slug>/<id>.prompt.md --state-dir $home/<NN>-<slug> --role verifier`, passing `--model <id>` **only if** `.pi/planning.json` has a `models.verifier` entry naming a concrete model id — an absent key (or a tier word like "strong", which is not a model id) means inherit the session default.
 
 Report dispatch.sh's output line to the user verbatim, e.g.:
 

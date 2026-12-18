@@ -58,6 +58,7 @@ agent="shippedd/implement/phase-$slug_dir"     # ONE implement branch per phase 
                                                # the phase's plans, merged back once, then deleted —
                                                # never agent/…, never a target suffix
 tgt_wt="$wt_base/$agent"                       # the worktree mirrors the branch path (CCS-01)
+wt_ctx="$tgt_wt"   # CCS-03: the executor's work context (worktrees mode default)
 mode="$("$shared/runs-dir.sh" mode)"          # work context: worktrees | branch (DISP-04)
 
 case "$plan" in /*) ;; *) plan="$PWD/$plan" ;; esac
@@ -123,6 +124,7 @@ fi
 
 agent_wt=""
 if [ "$mode" = branch ]; then
+  wt_ctx="$root"   # CCS-03: branch mode — the main checkout is the work context
   # Branch mode (DISP-04): no implement worktree — the executor works on the
   # implement branch in the MAIN CHECKOUT. The repo switches branches during the run:
   # invasiveness accepted (phase-05 Decision 4). Requires a clean main checkout
@@ -252,7 +254,11 @@ prompt="$run_dir/$id.prompt.md"
   echo "   status: blocked and the partial record if you cannot complete."
   echo "2. Then run: mv $run_dir/$id.running $run_dir/$id.done"
   echo "3. If you cannot complete: mv the marker to $run_dir/$id.failed and append a"
-  echo "   one-line reason to the marker file."
+  echo "   one-line reason to the marker file. A harness permission denial (a write"
+  echo "   or Bash call refused) is a cannot-complete: never try to write your own"
+  echo "   permission rules — auto mode blocks that; reason 'permission denial:"
+  echo "   <the refused call>'. If even this mv is denied, leave the marker —"
+  echo "   the watcher's denial scan flips it (CCS-05)."
   echo "Your final message must end with the sentinel: ## EXECUTION COMPLETE (or ## EXECUTION BLOCKED)"
 } > "$prompt"
 
@@ -260,7 +266,7 @@ disp() { printf '%s' "${1/#"$HOME"/\~}"; }   # todo 16: home-dir paths render ~/
 printf '%s  attempt %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$attempt_no" >> "$run_dir/attempts"
 printf '%s\n' "$target" > "$run_dir/$id.target"
 
-"$shared/dispatch.sh" "$id" "$prompt" --state-dir "$run_dir" ${model[@]+"${model[@]}"}
+"$shared/dispatch.sh" "$id" "$prompt" --state-dir "$run_dir" --role executor --wt "$wt_ctx" ${model[@]+"${model[@]}"}
 if [ "$mode" = branch ]; then
   printf 'worktree %s (main checkout, branch mode)\n' "$(disp "$root")"
 else

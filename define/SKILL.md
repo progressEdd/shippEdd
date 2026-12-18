@@ -62,7 +62,7 @@ Read (never ask for) the state:
 **Stub net — the one background codebase fill (at most once per repo).** If any of the four map files still carries the unfilled stub (`grep -q '^\*\*Mapped:\*\* <' <state>/codebase/*.md`) and the scan run dir (`$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan/`) holds no `codebase-scan*` marker of any state (`.running`, `.done`, or `.failed` — the once-per-repo guard: a prior fill or attempt counts, live or dead), dispatch the shared scan routine — greenfield and brownfield alike (a root-runner: scan dispatches carry no branch — CCS-02's admission rule):
 
 ```bash
-bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan"
+bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan" --role scan
 ```
 
 (passing `--model <id>` only if `.pi/planning.json` has a `models.researcher` entry naming a concrete model id). Report dispatch.sh's output line verbatim and continue — grilling never waits on the scan; the map lands in `<state>/codebase/` when the run finishes. When a marker exists instead (a fill already ran, is running, or failed), never auto-fire again: a `.failed` or dead-PID `.running` marker gets one recovery offer (the same command with `--force`), a done or live run gets a one-line status note.
@@ -202,7 +202,7 @@ Artifact: write your findings to <state>/phases/<NN>-<slug>/<NN>-RESEARCH.md, cr
 ## Completion contract
 1. Write the artifact named above, fully, per its template.
 2. Then run: mv <run dir>/<id>.running <run dir>/<id>.done   (the phase run dir: <runs home>/<NN>-<slug>/)
-3. If you cannot complete: mv the marker to .failed and append a one-line reason to the marker file.
+3. If you cannot complete: mv the marker to .failed and append a one-line reason to the marker file. A harness permission denial (a write or Bash call refused) is a cannot-complete: never try to write your own permission rules — auto mode blocks that; reason `permission denial: <the refused call>`. If even this mv is denied, leave the marker — the watcher's denial scan flips it (CCS-05).
 Your final message must end with the sentinel: ## RESEARCH COMPLETE (or ## RESEARCH BLOCKED)
 ```
 
@@ -218,14 +218,14 @@ The branch is a label, never a checkout: research commits nothing (its deliverab
 
 **Run-kind admission (decision 8):** only research and implement dispatches carry branches — `shippedd/research/phase-<NN>-<slug>` here, `shippedEdd/implement/phase-<NN>-<slug>` in implement (CCS-01). Verifier and codebase-scan runs stay root-runners (no commits, no repo-source writes — isolation buys nothing), and a new run-kind namespace is minted only when a dispatched run demonstrates a real need for branch isolation, never speculatively.
 
-Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-<slug>/<id>.prompt.md --state-dir $home/<NN>-<slug>`, passing `--model <id>` **only if** `.pi/planning.json` has a `models.researcher` entry naming a concrete model id — an absent key (or a tier word like "cheap", which is not a model id) means inherit the session default. Report dispatch.sh's output line to the user verbatim, then **continue the skill without waiting**: step 5 grilling and plan prep proceed while research runs; its findings enter your context only when you read the finished artifact.
+Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-<slug>/<id>.prompt.md --state-dir $home/<NN>-<slug> --role researcher`, passing `--model <id>` **only if** `.pi/planning.json` has a `models.researcher` entry naming a concrete model id — an absent key (or a tier word like "cheap", which is not a model id) means inherit the session default. Report dispatch.sh's output line to the user verbatim, then **continue the skill without waiting**: step 5 grilling and plan prep proceed while research runs; its findings enter your context only when you read the finished artifact.
 
 **Watching the run (opt-in, user-run — never the skill's)**: `bash .agents/skills/shippEdd/scripts/watch-run.sh <state> <NN> <slug> research <id>` blocks with ~60s heartbeats until the run resolves — exit 0 done (`<NN>-RESEARCH.md` present) · 2 failed (recovery: clear the blocker, redispatch `--force`) · 4 timeout. The same engine watches implement's plan runs (`plan` kind) and review's verify runs (`verify` kind). Watching is a convenience — products are truth, and nothing here waits on the watcher.
 
 **The products gate** — RESEARCH.md is an input to the planner (step 6) and to plan approval (step 7). Products first (markers advisory, for live-watching only):
 - `<NN>-RESEARCH.md` present in the phase folder — research ran; read it and digest three bullets (strongest findings, biggest risk, unanswered questions) into your context; put any decision the findings force to the user in the question format — research recommends, the user decides. Proceed — then discard the research branch: `git branch -D shippEdd/research/phase-<NN>-<slug>` (CCS-02; the label served its run — `-D` is safe, it carries no work). Then act on the artifact's `map-impact` frontmatter (`none` when absent — nothing happens):
 
-- **`drift`** (the map is wrong now) auto-fires a background remap — dispatch the shared scan routine with the next free run id (`codebase-scan` if the scan run dir holds no marker at all, else `codebase-scan<k>` for the smallest `k ≥ 2` with no marker), same command shape as the stub net (`--state-dir` the scan run dir); report the dispatch line verbatim and continue. Never a question — drift is a fact.
+- **`drift`** (the map is wrong now) auto-fires a background remap — dispatch the shared scan routine with the next free run id (`codebase-scan` if the scan run dir holds no marker at all, else `codebase-scan<k>` for the smallest `k ≥ 2` with no marker), same command shape as the stub net (`--state-dir` the scan run dir, `--role scan`); report the dispatch line verbatim and continue. Never a question — drift is a fact.
 - **`planned`** (this phase will re-architect what the map describes) puts one question to the user:
 
   ```
