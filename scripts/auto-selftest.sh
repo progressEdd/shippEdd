@@ -29,7 +29,7 @@
 # log, usage footer rendered from a JSONL log (todo 20).
 # Phase 08 adds (23) the tilde display law: a runs home under $HOME renders
 # ~/ in dispatch receipts (todo 16).
-# Phase 10 re-points the fixtures to the shippEdd/implement/phase-… branch tree
+# Phase 10 re-points the fixtures to the shippedd/implement/phase-… branch tree
 # (CCS-01, todo 25) — same cases and check count, new names; merge bubbles,
 # worktree paths, branch refs, and receipts follow the branch rename.
 # Phase 10 adds (24) the claude headless mapping: per-role --allowedTools
@@ -37,6 +37,12 @@
 # (todo 26, CCS-03/06).
 # Phase 10 adds (25) the denial-orphaned marker flip with the hand-apply
 # recovery receipt (CCS-05).
+# Phase 10 FX adds (26) the branch-tree casing drift guard: every suite
+# *.sh/*.md is swept for non-canonical branch-tree spellings (capital-E
+# and third-spelling refs — any run kind, phase-suffixed form) while the
+# install path, runs-home paths, product-name prose, and GitHub URLs stay
+# exempt by construction; the pattern itself is bracket-tricked so the
+# guard never matches its own source (10-FX1, todo 28).
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -821,6 +827,42 @@ else
   bad "negative case wrong: rc=$wrc"
 fi
 rm -f "$H/25-demo/25-clean.running" "$H/25-demo/25-demo.failed" "$H/25-demo/25-clean.failed"
+
+echo "case 26 — branch-tree casing drift guard: no non-canonical shipp[E]dd/… or shipped[E]dd/… branch ref in any suite *.sh/*.md (10-FX1, todo 28)"
+fx1_pat='shipp[E]dd/[^/]*/phase-|shipped[E]dd/'
+fx1_hits="$(grep -rnE "$fx1_pat" "$skill_src" --include='*.sh' --include='*.md' || true)"
+if [ -z "$fx1_hits" ]; then
+  ok "suite source carries zero non-canonical branch-tree spellings (lowercase shippedd/ is the invariant)"
+else
+  bad "non-canonical branch-tree refs: $fx1_hits"
+fi
+mkdir -p "$tmp/fx1-guard"
+# the seed tokens are split ('shipp''Edd') so this file's own text never
+# matches the guard's sweep — runtime joins them; flag.md still carries
+# the literal non-canonical spellings the must-flag control counts
+printf '%s\n' \
+  'git branch shipp''Edd/research/phase-99-guard HEAD' \
+  'git branch -D shipp''Edd/implement/phase-99-guard' \
+  'the admission note: shipped''Edd/implement/phase-99-guard in implement' \
+  'run worktrees under shipp''Edd/<kind>/phase-99-guard mirror the branch path' > "$tmp/fx1-guard/flag.md"
+n="$(grep -cE "$fx1_pat" "$tmp/fx1-guard/flag.md" || true)"
+if [ "$n" -eq 4 ]; then
+  ok "guard matches every non-canonical form: capital-E research/implement refs, the third spelling, the <kind> placeholder (future sibling kinds ride the same shape)"
+else
+  bad "guard matched $n of the 4 seeded non-canonical refs"
+fi
+printf '%s\n' \
+  'bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --role scan' \
+  'S="$repo/.agents/skills/shippEdd/implement/scripts"' \
+  'git merge-base shippedd/implement/phase-12-drift trunk > "$TMPDIR/shippEdd/12-drift/trunk/fork-base"' \
+  'the shippEdd workflow runs the shippEdd selftest; repo https://github.com/progressEdd/shippEdd.git' > "$tmp/fx1-guard/keep.md"
+k="$(grep -cE "$fx1_pat" "$tmp/fx1-guard/keep.md" || true)"
+if [ "$k" -eq 0 ]; then
+  ok "guard exempts the must-keep forms: install paths, runs-home paths, product-name prose, and GitHub URLs"
+else
+  bad "guard flagged a must-keep line: $(grep -nE "$fx1_pat" "$tmp/fx1-guard/keep.md" || true)"
+fi
+rm -rf "$tmp/fx1-guard"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi
