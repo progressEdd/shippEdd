@@ -29,7 +29,7 @@
 # log, usage footer rendered from a JSONL log (todo 20).
 # Phase 08 adds (23) the tilde display law: a runs home under $HOME renders
 # ~/ in dispatch receipts (todo 16).
-# Phase 10 re-points the fixtures to the shippEdd/implement/phase-… branch tree
+# Phase 10 re-points the fixtures to the shippedd/implement/phase-… branch tree
 # (CCS-01, todo 25) — same cases and check count, new names; merge bubbles,
 # worktree paths, branch refs, and receipts follow the branch rename.
 # Phase 10 adds (24) the claude headless mapping: per-role --allowedTools
