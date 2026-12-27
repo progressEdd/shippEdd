@@ -329,8 +329,8 @@ I will create/modify:
     write    .pi/planning.json   (only the non-default keys chosen) — or: none, all defaults
     write    <state>/config.json (toggles [+ harness] [+ github mirror: host/account/repo] [+ runs placement] [+ disposition])
     append   AGENTS.md — "## Workflow" block   (or: merge — block already exists)
-  RUNS   (only when applicable — placement created a worktree / gitignored a dir)
-    create   worktree <path> (branch <basename>)   — the runs worktrees folder
+  RUNS   (only when applicable — placement created the runs folder)
+    create   <path>   — the runs folder (mkdir -p; a plain folder — never a git worktree)
     append   .gitignore — <dir> (runs home)
   GIT
     commit   "chore: shippEdd setup"   |   append .gitignore entry
