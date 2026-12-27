@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: One-time setup wizard for shippEdd, the phase-loop workflow (plan → execute → verify → ship) — detects the repo, chooses the workflow state dir, writes the planning skeleton, asks which agent harness you run (pi, opencode, hermes, cursor, codex, claude, gemini, github copilot, or a custom directory) and wires the subagent personas into that harness's agent directory via scripts/wire-agents.sh, configures toggles and model tiers, and wires AGENTS.md. Run /skill:bootstrap once per repository.
+description: One-time setup wizard for shippEdd, the phase-loop workflow (plan → execute → verify → ship) — detects the repo, chooses the workflow state dir, writes the planning skeleton, asks which agent harness you run (pi, opencode, hermes, cursor, codex, claude, gemini, github copilot, or a custom directory) and wires the subagent personas into that harness's agent directory via scripts/wire-agents.sh, configures toggles and model selection, and wires AGENTS.md. Run /skill:bootstrap once per repository.
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,7 @@ All paths below are relative to this skill's folder (`templates/`, `personas/`, 
 ## Ground rules
 
 1. **Detect, never ask** — anything readable from the repo is a fact. Only genuinely undetectable preferences become questions. (One exception: the harness question in step 3b is asked every run — wired-dir evidence may set its recommendation, never replace it.)
-2. **Themed blocks, max 5 questions per turn** (todo 15). Questions are grouped by kind — state dir, harness & personas, toggles, run placement & disposition, tiers & git, GitHub mirror — and asked as numbered multi-question turns of at most 5. Announce each block first: `Block <k> of <K> — questions <a>–<b> of <N> (<theme>)`, a running count so the user always knows where they are. Every question uses exactly this format:
+2. **Themed blocks, max 5 questions per turn** (todo 15). Questions are grouped by kind — state dir, harness & personas, toggles, run placement & disposition, models & git, GitHub mirror — and asked as numbered multi-question turns of at most 5. Announce each block first: `Block <k> of <K> — questions <a>–<b> of <N> (<theme>)`, a running count so the user always knows where they are. Every question uses exactly this format:
 
    ```
    ❓ Q<k>.<n> — <question>
@@ -49,7 +49,7 @@ Gather all of this quietly before asking anything:
 
 Report a two-line summary of what you found (repo type, existing state, gh availability), then — for a fresh wizard — put the whole interview up front and offer the escape (todo 15):
 
-**Block map** — setup asks ~N questions in 6 themed blocks: ① state dir (1–3) · ② harness & personas (1–3) · ③ workflow toggles (1–3) · ④ run placement & disposition (2–4) · ⑤ model tiers & git (2) · ⑥ GitHub mirror (1–4). (N is your real count from the detection facts — the numbers above are the ceiling; a block skipped by detection never fires its questions.)
+**Block map** — setup asks ~N questions in 6 themed blocks: ① state dir (1–3) · ② harness & personas (1–3) · ③ workflow toggles (1–3) · ④ run placement & disposition (2–4) · ⑤ model selection & git (2) · ⑥ GitHub mirror (1–4). (N is your real count from the detection facts — the numbers above are the ceiling; a block skipped by detection never fires its questions.)
 
 ```
 ❓ Q1.0 — Run setup how?
@@ -57,7 +57,7 @@ Report a two-line summary of what you found (repo type, existing state, gh avail
     2. skip the wizard — apply every recommended default, show me what was applied, point me at the docs
 ```
 
-On **skip** (decision 13): no further questions are asked — every question resolves to its ➡️ recommendation (state dir `.planning` or the detected markers' recommendation; harness = step 1's wired-dir recommendation, pi on a fresh repo; toggles = recommended; placement = the detection's ➡️; disposition `pr`; tiers = defaults; git = commit; mirror = off). Walk steps 2–7 collecting those resolutions silently, then show the confirmation gate with the complete write list (ground rule 3 still holds — zero side effects before the gate), execute it, and show the applied summary:
+On **skip** (decision 13): no further questions are asked — every question resolves to its ➡️ recommendation (state dir `.planning` or the detected markers' recommendation; harness = step 1's wired-dir recommendation, pi on a fresh repo; toggles = recommended; placement = the detection's ➡️; disposition `pr`; models = the harness's saved default (no pins); git = commit; mirror = off). Walk steps 2–7 collecting those resolutions silently, then show the confirmation gate with the complete write list (ground rule 3 still holds — zero side effects before the gate), execute it, and show the applied summary:
 
 ```
 Setup applied (wizard skipped — every recommended default):
@@ -238,14 +238,16 @@ Then the landing question:
 
 Option 1 writes nothing (absent = pr); option 2 writes `"disposition": "auto-merge"`.
 
-## Step 5 — TIERS
+## Step 5 — MODELS
+
+Model selection is harness-native (HAR-11, todo 32): foreground subagents inherit the session's current model (the personas are deliberately unpinned), and dispatched runs follow the **harness's saved default model** — the default the harness itself persists across sessions and runs. Switching models = saving the harness default once: `/model` in the session, then save (Ctrl+S on pi; plain `/model` saves on claude and codex) — after that, every prompt, foreground and background, uses the selected model.
 
 ```
-❓ Model tiers for subagents — use defaults?
-  ➡️ 1. defaults: researcher = cheap/fast model · planner + verifier = strongest · executor = default model
-    2. customize (name a model id per role, one at a time)
+❓ Model selection for dispatched runs — follow the harness's saved default?
+  ➡️ 1. yes — no pins: every dispatched run uses the harness's saved default model
+    2. pin explicit opt-in overrides (name a model id per role, one at a time — rare: a role that must not follow the saved default)
 ```
-Defaults write nothing (absent = default). Custom tiers persist to `.pi/planning.json` → `models: { researcher, planner, verifier, executor }` — write **only the roles the user actually changed**.
+The recommended choice writes nothing (absent = the saved default). Pins persist to `.pi/planning.json` → `models: { researcher, planner, verifier, executor }` — write **only the roles the user actually named**. A pin is an explicit opt-in override applied at dispatch time via `--model`; the wizard never defaults one in — the harness's saved default is the suite's model source.
 
 ## Step 6 — GIT
 
@@ -341,7 +343,7 @@ This repo runs **shippEdd** — a phase loop (discuss → research → plan → 
 | Choice | Written to | When |
 |---|---|---|
 | state dir ≠ `.planning` | `.pi/planning.json` → `state_dir` | only non-default |
-| model tier overrides | `.pi/planning.json` → `models.<role>` | only changed roles |
+| model pins (explicit opt-in overrides) | `.pi/planning.json` → `models.<role>` | only named roles — absent = the harness's saved default |
 | workflow toggles | `<state>/config.json` → `workflow` | always (explicit values) |
 | harness (named, non-pi) | `<state>/config.json` → `harness` | only a named harness other than pi; pi = absent default |
 | github mirror | `<state>/config.json` → `github.*` (mirror/host/account/repo [+ labels/token_env]) | only if chosen |
@@ -361,7 +363,7 @@ If state markers already exist when you reach step 1, skip the fresh wizard:
      ➡️ 1. yes — create only the missing files (a differing persona gets a diff and a replace-or-keep choice first)
        2. no — leave everything as is
    ```
-3. Show the current config (state dir, tiers, toggles, runs placement, disposition, GitHub mirror) and offer to change any single setting — placement changes re-ask the step 4b questions — GitHub mirror changes re-ask the step 7 question. A harness change re-asks step 3b's question. When the config carries a stale `workflow.ui_safety_gate` (retired, phase 08 — todo 18), it is silently ignored by every consumer; the repair gate gains one line: `update   <state>/config.json — retirement note for the ignored ui_safety_gate` — the note lands as a top-level `"retired"` array, the stale key itself left in place (repair, never overwrite):
+3. Show the current config (state dir, model pins, toggles, runs placement, disposition, GitHub mirror) and offer to change any single setting — placement changes re-ask the step 4b questions — GitHub mirror changes re-ask the step 7 question. A harness change re-asks step 3b's question. When the config carries a stale `workflow.ui_safety_gate` (retired, phase 08 — todo 18), it is silently ignored by every consumer; the repair gate gains one line: `update   <state>/config.json — retirement note for the ignored ui_safety_gate` — the note lands as a top-level `"retired"` array, the stale key itself left in place (repair, never overwrite):
 
 ```
 "retired": [
