@@ -43,6 +43,16 @@
 # install path, runs-home paths, product-name prose, and GitHub URLs stay
 # exempt by construction; the pattern itself is bracket-tricked so the
 # guard never matches its own source (10-FX1, todo 28).
+# Phase 12 adds (27) the harness-instructions drift guard: the wizard's
+# claude/hermes blocks live only under bootstrap/templates/harness/ (SKILL.md
+# carries the read-and-render pointer and the generic gate placeholder), the
+# SessionStart command line stays unique and byte-identical between README.md
+# and claude.md (P4 lockstep), dispatched prompts point at the canonical
+# personas through the hoisted templates with zero .pi/agents/ hardcodes
+# (P1/P3), the completion contract composes from prompts/completion-contract.md
+# with the scan prompt pinned to it (P2/P6), the personas carry no model
+# comment while one Model-selection entry tells the saved-default story, and
+# the tier vocabulary is gone (HAR-10, todo 30/32).
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -863,6 +873,82 @@ else
   bad "guard flagged a must-keep line: $(grep -nE "$fx1_pat" "$tmp/fx1-guard/keep.md" || true)"
 fi
 rm -rf "$tmp/fx1-guard"
+
+echo "case 27 — harness-instructions drift guard: per-harness files extracted, canonical persona paths, one shared completion contract, unpinned personas (HAR-10, todo 30/32)"
+h12h="$skill_src/bootstrap/templates/harness"
+h12_dirs="$(find "$skill_src" -type d -name harness | wc -l)"
+if [ "$h12_dirs" -eq 1 ] && [ -f "$h12h/claude.md" ] && [ -f "$h12h/hermes.md" ] \
+   && [ "$(ls "$h12h")" = "$(printf 'claude.md\nhermes.md')" ]; then
+  ok "templates/harness/ is the suite's only harness folder and carries exactly claude.md + hermes.md (HAR-04/09)"
+else
+  bad "harness-folder shape wrong: dirs=$h12_dirs files=[$(ls "$h12h" 2>/dev/null || echo none)]"
+fi
+if ! grep -qF 'CLAUDE PERMISSIONS' "$skill_src/bootstrap/SKILL.md" \
+   && ! grep -qF 'CLAUDE SKILLS' "$skill_src/bootstrap/SKILL.md" \
+   && ! grep -qF 'Claude Code harness —' "$skill_src/bootstrap/SKILL.md" \
+   && ! grep -qF 'Bash(bash .agents/skills/shippEdd/scripts/state-dir.sh:*)' "$skill_src/bootstrap/SKILL.md" \
+   && ! grep -qF 'sh .agents/skills/shippEdd/bootstrap/scripts/link-skills.sh' "$skill_src/bootstrap/SKILL.md" \
+   && ! grep -qF '~/.hermes/config.yaml' "$skill_src/bootstrap/SKILL.md" \
+   && grep -qF 'read `templates/harness/claude.md` and follow it' "$skill_src/bootstrap/SKILL.md" \
+   && grep -qF 'read `templates/harness/hermes.md` and follow it' "$skill_src/bootstrap/SKILL.md" \
+   && grep -qF 'the per-harness instruction files (`templates/harness/claude.md`, `templates/harness/hermes.md`) are never scaffolded' "$skill_src/bootstrap/SKILL.md" \
+   && grep -qF 'HARNESS   (only when the chosen harness has a per-harness file' "$skill_src/bootstrap/SKILL.md" \
+   && grep -qF 'Claude Code harness — permission rules' "$h12h/claude.md" \
+   && grep -qF 'Claude Code harness — skills discovery' "$h12h/claude.md" \
+   && grep -qF 'CLAUDE PERMISSIONS' "$h12h/claude.md" \
+   && grep -qF 'CLAUDE SKILLS' "$h12h/claude.md" \
+   && grep -qF 'Bash(bash .agents/skills/shippEdd/scripts/state-dir.sh:*)' "$h12h/claude.md" \
+   && grep -qF '~/.hermes/config.yaml' "$h12h/hermes.md"; then
+  ok "the wizard's claude/hermes blocks live only in the per-harness files; SKILL.md carries the read-and-render pointer, the gate placeholder, and the never-scaffolded note (HAR-01/02/03/05)"
+else
+  bad "extraction shape wrong — inline blocks remain or per-harness files lost content"
+fi
+p4='"command": "sh \"$CLAUDE_PROJECT_DIR'
+if [ "$(grep -cF "$p4" "$skill_src/README.md")" -eq 1 ] \
+   && [ "$(grep -cF "$p4" "$h12h/claude.md")" -eq 1 ] \
+   && [ "$(grep -hF "$p4" "$skill_src/README.md" | sed 's/^[[:space:]]*//')" = "$(grep -hF "$p4" "$h12h/claude.md" | sed 's/^[[:space:]]*//')" ]; then
+  ok "P4 lockstep: the SessionStart command line is unique and byte-identical in README.md and templates/harness/claude.md"
+else
+  bad "P4 lockstep broken: README=[$(grep -hF "$p4" "$skill_src/README.md")] claude=[$(grep -hF "$p4" "$h12h/claude.md")]"
+fi
+if ! grep -q '\.pi/agents' "$skill_src/define/SKILL.md" && ! grep -q '\.pi/agents' "$skill_src/review/SKILL.md" \
+   && grep -qF 'Read .agents/skills/shippEdd/bootstrap/personas/researcher.md and operate as that agent for the task below.' "$skill_src/prompts/research-prompt.md" \
+   && grep -qF 'Read .agents/skills/shippEdd/bootstrap/personas/verifier.md and operate as that agent for the task below.' "$skill_src/prompts/verify-prompt.md" \
+   && grep -qF 'prompts/research-prompt.md' "$skill_src/define/SKILL.md" \
+   && grep -qF 'prompts/verify-prompt.md' "$skill_src/review/SKILL.md"; then
+  ok "dispatched prompts point at the canonical personas through the hoisted templates; zero .pi/agents/ hardcodes in define/review (P1/P3, HAR-08)"
+else
+  bad "prompt-template shape wrong"
+fi
+p6="some harnesses (Claude Code's auto mode) block that"
+p6hit="$(grep -rlF "$p6" "$skill_src" --include='*.md' | sort)"
+if [ "$p6hit" = "$(printf '%s\n%s' "$skill_src/prompts/codebase-scan.md" "$skill_src/prompts/completion-contract.md")" ] \
+   && [ "$(grep -cF "$p6" "$skill_src/prompts/completion-contract.md")" -eq 1 ] \
+   && [ "$(grep -cF "$p6" "$skill_src/prompts/codebase-scan.md")" -eq 1 ] \
+   && grep -qF 'prompts/completion-contract.md' "$skill_src/prompts/research-prompt.md" \
+   && grep -qF 'prompts/completion-contract.md' "$skill_src/prompts/verify-prompt.md" \
+   && grep -qF 'prompts/completion-contract.md' "$skill_src/define/SKILL.md" \
+   && grep -qF 'prompts/completion-contract.md' "$skill_src/review/SKILL.md"; then
+  ok "one shared completion contract: the reworded denial sentence lives in exactly the skeleton + the scan's pinned instance; every dispatcher composes from prompts/completion-contract.md (P2/P6, HAR-08)"
+else
+  bad "completion-contract shape wrong: files=[$p6hit]"
+fi
+if ! grep -q '^# model' "$skill_src"/bootstrap/personas/*.md \
+   && [ "$(grep -c '^\*\*Model selection' "$skill_src/bootstrap/README.md")" -eq 1 ] \
+   && grep -qF "harness's saved default" "$skill_src/bootstrap/README.md"; then
+  ok "personas carry no model comment; the one Model-selection entry in bootstrap/README.md tells the saved-default story (HAR-12)"
+else
+  bad "model-comment shape wrong"
+fi
+if grep -qF "harness's saved default" "$skill_src/bootstrap/SKILL.md" \
+   && grep -qF "harness's saved default" "$skill_src/define/SKILL.md" \
+   && grep -qF "harness's saved default" "$skill_src/review/SKILL.md" \
+   && grep -qF "harness's saved default" "$skill_src/implement/SKILL.md" \
+   && ! grep -rqiw 'tier' "$skill_src/bootstrap/SKILL.md" "$skill_src/bootstrap/README.md" "$skill_src/define/SKILL.md" "$skill_src/review/SKILL.md" "$skill_src/wayfind/MAP.md" "$skill_src"/bootstrap/personas/*.md; then
+  ok "every dispatch surface tells the saved-default story; the tier vocabulary is gone (HAR-11)"
+else
+  bad "saved-default story incomplete or tier vocabulary remains"
+fi
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi
