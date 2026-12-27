@@ -285,7 +285,7 @@ Default is local markdown — the mirror is opt-in documentation on top of it, n
   ```bash
   bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan" --role scan
   ```
-  (pass `--model <id>` only if `.pi/planning.json` has a `models.researcher` entry naming a concrete model id). Report dispatch.sh's output line verbatim — the run fills the four files and flips its own marker; nothing waits on it. The scan prompt points at the suite's canonical persona (`.agents/skills/shippEdd/bootstrap/personas/researcher.md`), so a differing wired persona never blocks it and there is no inline fallback.
+  (pass `--model <id>` only if `.pi/planning.json` has a `models.researcher` pin naming a concrete model id — an explicit opt-in override; with no pin, no flag is passed and the run follows the harness's saved default model, HAR-11). Report dispatch.sh's output line verbatim — the run fills the four files and flips its own marker; nothing waits on it. The scan prompt points at the suite's canonical persona (`.agents/skills/shippEdd/bootstrap/personas/researcher.md`), so a differing wired persona never blocks it and there is no inline fallback.
 - **Either way**, end with (and do not run it yourself):
 
   > Setup complete. Next: `/skill:define` to grill out your first phase — in a fresh session (clear this context first; everything durable is on disk).

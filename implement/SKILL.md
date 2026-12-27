@@ -87,7 +87,7 @@ merge:   master at phase end — one PR (disposition: pr)
    bash <this skill's folder>/scripts/dispatch-plan.sh NN-YY <state>/phases/<NN>-<slug>/NN-YY-PLAN.md <target> --summary-template <resolved-template> [--model <id>]
    ```
 
-   passing `--model <id>` **only if** `.pi/planning.json` has a `models.executor` entry naming a concrete model id. Recovery re-dispatches add `--force` (reuses the surviving worktree/branch) and `--fix-instructions <file>`. Report the output lines verbatim (`dispatched …`, `worktree …`, `attempt n/3`).
+   passing `--model <id>` **only if** `.pi/planning.json` has a `models.executor` pin naming a concrete model id — an explicit opt-in override; with no pin the run follows the harness's saved default model (HAR-11). Recovery re-dispatches add `--force` (reuses the surviving worktree/branch) and `--fix-instructions <file>`. Report the output lines verbatim (`dispatched …`, `worktree …`, `attempt n/3`).
 3. **Auto mode**: in the same visit, watch the run to resolution —
 
    ```
