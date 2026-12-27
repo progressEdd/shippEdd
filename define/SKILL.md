@@ -181,32 +181,9 @@ Research always runs in an isolated context; your session never carries the rese
 
 ### Background (the recommended path)
 
-Resolve the runs home first: `home="$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)"` — config-driven, default `${TMPDIR:-/tmp}/shippEdd`; transient run state never lives under `<state>/`. Compose a self-contained prompt file at `$home/<NN>-<slug>/<id>.prompt.md` (the phase run dir), where the run id is `<NN>-research` (e.g. `01-research`). Background runs load no personas from `.pi/agents/` — a detached `pi --print` run carries its persona in its prompt file. The prompt points at the persona file as the single source of truth (never a copy of it), states the task, and ends with the completion contract:
+Resolve the runs home first: `home="$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)"` — config-driven, default `${TMPDIR:-/tmp}/shippEdd`; transient run state never lives under `<state>/`. Compose the run's prompt from the suite's prompt template: read `.agents/skills/shippEdd/prompts/research-prompt.md` (its persona line points at the canonical researcher — the single source of truth, never a copy — and the path resolves on every harness) and `.agents/skills/shippEdd/prompts/completion-contract.md`; substitute the template's placeholders (`<state>`, `<NN>`, `<slug>`, the run id, the open questions from CONTEXT.md, the runs home); render the completion contract — the shared file's block with the template's three parameters filled — as the prompt's closing section. Write the composed prompt to `$home/<NN>-<slug>/<id>.prompt.md` (the phase run dir), where the run id is `<NN>-research` (e.g. `01-research`) — the content lands inline in the written prompt (read → substitute → compose; a detached run reads only that file, so a bare reference surfaces nothing). Background runs load no personas from any wired agents dir — a detached run carries its persona in its prompt file.
 
-```
-Read .pi/agents/researcher.md and operate as that agent for the task below.
-
-## Task
-You are researching phase <NN>-<slug> for the shippEdd workflow in this repo (the repo root is this run's working directory).
-
-Answer these questions, gathered during grilling:
-<each open factual question from CONTEXT.md, numbered>
-
-Inputs:
-- Phase context: <state>/phases/<NN>-<slug>/<NN>-CONTEXT.md — decisions already made; don't revisit them
-- Codebase map, if present: <state>/codebase/*.md — read it before grepping the repo
-- Roadmap: <state>/ROADMAP.md — this phase's goal and requirements
-
-Artifact: write your findings to <state>/phases/<NN>-<slug>/<NN>-RESEARCH.md, creating it from the skill's template `.agents/skills/shippEdd/bootstrap/templates/NN-RESEARCH.md` (nothing scaffolds a copy in the phase dir), per your persona's MODE A contract.
-
-## Completion contract
-1. Write the artifact named above, fully, per its template.
-2. Then run: mv <run dir>/<id>.running <run dir>/<id>.done   (the phase run dir: <runs home>/<NN>-<slug>/)
-3. If you cannot complete: mv the marker to .failed and append a one-line reason to the marker file. A harness permission denial (a write or Bash call refused) is a cannot-complete: never try to write your own permission rules — auto mode blocks that; reason `permission denial: <the refused call>`. If even this mv is denied, leave the marker — the watcher's denial scan flips it (CCS-05).
-Your final message must end with the sentinel: ## RESEARCH COMPLETE (or ## RESEARCH BLOCKED)
-```
-
-The **completion contract is canonical** — future skills (implement's executor waves) copy it verbatim, substituting only the real state dir and run id into the `mv` paths. The run flips its own marker; nothing waits on it or post-processes it.
+The **completion contract is canonical** — composed from the shared `prompts/completion-contract.md`, never re-authored: future run kinds (implement's executor waves) compose from the same file, and the static scan prompt pins its instance to it. The run flips its own marker; nothing waits on it or post-processes it.
 
 **The research branch (CCS-02, todo 25).** Before dispatching, mint the run's branch — run-kind namespaced, phase-suffixed, identity in the shippEdd branch tree:
 
@@ -241,7 +218,7 @@ Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-
 
 ### Foreground
 
-Spawn the **researcher** subagent (agent name `researcher`, agentScope both) with the same task as the prompt file above, minus the completion contract — a foreground run streams its reply back and needs no markers. On return: same digest discipline (three bullets, forced decisions to the user), then continue.
+Spawn the **researcher** subagent (agent name `researcher`, agentScope both) with the same task as the composed prompt above (the template's task section with its placeholders substituted), minus the completion contract — a foreground run streams its reply back and needs no markers. On return: same digest discipline (three bullets, forced decisions to the user), then continue.
 
 ## Step 5 — UI SPEC (conditional)
 
