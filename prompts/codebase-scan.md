@@ -15,9 +15,11 @@ Fill this repo's codebase map: all four MODE B probes in this one run, one artif
 
 Every artifact follows the persona's MODE B mapper discipline exactly: file paths always, prescriptive not descriptive, current state only, "where to add new code" filled concretely, and an absent thing said to be absent — never padded, never invented. Stamp today's date into each file's `**Mapped:**` line, replacing the `<YYYY-MM-DD>` stub or the prior date, and drop the stub's `> Stub — …` note line when filling. A scan over a filled map is a remap — contents rewritten to the current truth, dates advance.
 
+<!-- This section is this run's rendered instance of the shared completion contract (.agents/skills/shippEdd/prompts/completion-contract.md — composed there, pinned here): item 3 is lockstep-guarded byte-identical to the shared file by auto-selftest case 27 — edit there, render here. -->
+
 ## Completion contract
 
 1. Write all four artifacts named above, fully, per the MODE B discipline.
 2. Then flip this run's marker: in the scan run dir `<home>/codebase-scan/`, find the `.running` marker whose recorded PID is alive (`kill -0 <pid>` succeeds — that marker is this run; a marker with a dead PID is a stale leftover, left alone) and rename it to the same basename with a `.done` extension, e.g. `mv <home>/codebase-scan/codebase-scan.running <home>/codebase-scan/codebase-scan.done`.
-3. If you cannot complete: rename that marker to `.failed` instead and append a one-line reason to the marker file. A harness permission denial (a write or Bash call refused) is a cannot-complete: never try to write your own permission rules — auto mode blocks that; reason `permission denial: <the refused call>`. If even this rename is denied, leave the marker — the watcher's denial scan flips it (CCS-05).
+3. If you cannot complete: mv the marker to .failed and append a one-line reason to the marker file. A harness permission denial (a write or Bash call refused) is a cannot-complete: never try to write your own permission rules — some harnesses (Claude Code's auto mode) block that; reason `permission denial: <the refused call>`. If even this mv is denied, leave the marker — the watcher's denial scan flips it (CCS-05).
 Your final message must end with the sentinel: ## MAP COMPLETE (or ## MAP BLOCKED)

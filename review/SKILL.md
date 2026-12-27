@@ -65,33 +65,11 @@ Report a two-line summary (phase, plans with completed SUMMARYs, prior verificat
 
 Template source for the artifact: `.agents/skills/shippEdd/bootstrap/templates/VERIFICATION.md` (repo-relative — the skill's own templates; there is no scaffolded copy). If it is missing, stop and recommend rerunning `/skill:bootstrap` (it repairs the skill folder's templates without touching existing content).
 
-Resolve `home="$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)"` (config-driven; default `${TMPDIR:-/tmp}/shippEdd` — transient state never under `<state>/`) and compose `$home/<NN>-<slug>/<id>.prompt.md` — a fully self-contained prompt (the detached run loads nothing else):
+Resolve `home="$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)"` (config-driven; default `${TMPDIR:-/tmp}/shippEdd` — transient state never under `<state>/`) and compose `$home/<NN>-<slug>/<id>.prompt.md` — a fully self-contained prompt (the detached run loads nothing else) — from the suite's prompt template: read `.agents/skills/shippEdd/prompts/verify-prompt.md` (its persona line points at the canonical verifier — the single source of truth, never a copy — and the path resolves on every harness) and `.agents/skills/shippEdd/prompts/completion-contract.md`; substitute the template's placeholders (state dir, phase, REQ-IDs, run id — every path repo-relative; the detached run starts at the repo root, so relative paths resolve and nothing machine-specific lands in the run dir); render the completion contract — the shared file's block with the template's three parameters filled — as the prompt's closing section, its content landing inline in the written prompt.
 
-```
-Read .pi/agents/verifier.md and operate as that agent for the task below.
+The completion contract is canonical — composed from the shared `prompts/completion-contract.md`, the same skeleton define's research prompts compose from; only the parameters differ. If `.agents/skills/shippEdd/bootstrap/personas/verifier.md` is missing, stop and say so — the suite's personas travel inside the bootstrap skill (`bootstrap/personas/` — the canonical copy; wiring only ever copies outward).
 
-## Task
-You are verifying phase <NN>-<slug> of the shippEdd workflow in this repo (the repo root is this run's working directory).
-
-Inputs:
-- Phase goal: <one sentence, from ROADMAP's phase details>
-- Phase dir: <state>/phases/<NN>-<slug>/ — <NN>-CONTEXT.md (settled decisions), every <NN>-<YY>-PLAN.md, every <NN>-<YY>-SUMMARY.md, and VERIFICATION.md if a prior round filled it (its `## Accepted gaps` section carries forward)
-- Requirements: <state>/REQUIREMENTS.md — REQ-IDs mapped to this phase: <comma-separated REQ-IDs, or "none recorded">
-- Roadmap: <state>/ROADMAP.md — this phase's entry (goal, requirements, success criteria)
-- Commits: the task-commit hashes recorded in each plan's `NN-YY-SUMMARY.md` — cross-check read-only with `git log --grep "<NN>-YY>:"` and the `merge(<NN>-YY>):` merge commits on each plan's target branch
-
-Artifact: write <state>/phases/<NN>-<slug>/VERIFICATION.md from the skill's template `.agents/skills/shippEdd/bootstrap/templates/VERIFICATION.md` — create the file if it is absent, replace whatever a prior round left — per your persona's report contract.
-
-## Completion contract
-1. Write the artifact named above, fully, per its template.
-2. Then run: mv <run dir>/<id>.running <run dir>/<id>.done   (the phase run dir: <runs home>/<NN>-<slug>/)
-3. If you cannot complete: mv the marker to .failed and append a one-line reason to the marker file. A harness permission denial (a write or Bash call refused) is a cannot-complete: never try to write your own permission rules — auto mode blocks that; reason `permission denial: <the refused call>`. If even this mv is denied, leave the marker — the watcher's denial scan flips it (CCS-05).
-Your final message must end with the sentinel: ## VERIFICATION PASSED (or ## VERIFICATION FAILED / ## VERIFICATION BLOCKED)
-```
-
-Substitute the state dir, phase, REQ-IDs, and run id into every path — keep every path repo-relative (no absolute paths; the detached run starts at the repo root, so relative paths resolve and nothing machine-specific lands in the run dir). The completion contract is canonical — copied verbatim from the define skill's, with only the run id, the `mv` paths, and the sentinel names substituted. If `.pi/agents/verifier.md` is not installed, stop and say so — the framework's personas travel in `.pi/agents/`.
-
-Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-<slug>/<id>.prompt.md --state-dir $home/<NN>-<slug> --role verifier`, passing `--model <id>` **only if** `.pi/planning.json` has a `models.verifier` entry naming a concrete model id — an absent key (or a tier word like "strong", which is not a model id) means inherit the session default.
+Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-<slug>/<id>.prompt.md --state-dir $home/<NN>-<slug> --role verifier`, passing `--model <id>` **only if** `.pi/planning.json` has a `models.verifier` pin naming a concrete model id — an explicit opt-in override. With no pin, pass no flag: the run follows the harness's saved default model (HAR-11).
 
 Report dispatch.sh's output line to the user verbatim, e.g.:
 

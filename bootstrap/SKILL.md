@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: One-time setup wizard for shippEdd, the phase-loop workflow (plan → execute → verify → ship) — detects the repo, chooses the workflow state dir, writes the planning skeleton, asks which agent harness you run (pi, opencode, hermes, cursor, codex, claude, gemini, github copilot, or a custom directory) and wires the subagent personas into that harness's agent directory via scripts/wire-agents.sh, configures toggles and model tiers, and wires AGENTS.md. Run /skill:bootstrap once per repository.
+description: One-time setup wizard for shippEdd, the phase-loop workflow (plan → execute → verify → ship) — detects the repo, chooses the workflow state dir, writes the planning skeleton, asks which agent harness you run (pi, opencode, hermes, cursor, codex, claude, gemini, github copilot, or a custom directory) and wires the subagent personas into that harness's agent directory via scripts/wire-agents.sh, configures toggles and model selection, and wires AGENTS.md. Run /skill:bootstrap once per repository.
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,7 @@ All paths below are relative to this skill's folder (`templates/`, `personas/`, 
 ## Ground rules
 
 1. **Detect, never ask** — anything readable from the repo is a fact. Only genuinely undetectable preferences become questions. (One exception: the harness question in step 3b is asked every run — wired-dir evidence may set its recommendation, never replace it.)
-2. **Themed blocks, max 5 questions per turn** (todo 15). Questions are grouped by kind — state dir, harness & personas, toggles, run placement & disposition, tiers & git, GitHub mirror — and asked as numbered multi-question turns of at most 5. Announce each block first: `Block <k> of <K> — questions <a>–<b> of <N> (<theme>)`, a running count so the user always knows where they are. Every question uses exactly this format:
+2. **Themed blocks, max 5 questions per turn** (todo 15). Questions are grouped by kind — state dir, harness & personas, toggles, run placement & disposition, models & git, GitHub mirror — and asked as numbered multi-question turns of at most 5. Announce each block first: `Block <k> of <K> — questions <a>–<b> of <N> (<theme>)`, a running count so the user always knows where they are. Every question uses exactly this format:
 
    ```
    ❓ Q<k>.<n> — <question>
@@ -49,7 +49,7 @@ Gather all of this quietly before asking anything:
 
 Report a two-line summary of what you found (repo type, existing state, gh availability), then — for a fresh wizard — put the whole interview up front and offer the escape (todo 15):
 
-**Block map** — setup asks ~N questions in 6 themed blocks: ① state dir (1–3) · ② harness & personas (1–3) · ③ workflow toggles (1–3) · ④ run placement & disposition (2–4) · ⑤ model tiers & git (2) · ⑥ GitHub mirror (1–4). (N is your real count from the detection facts — the numbers above are the ceiling; a block skipped by detection never fires its questions.)
+**Block map** — setup asks ~N questions in 6 themed blocks: ① state dir (1–3) · ② harness & personas (1–3) · ③ workflow toggles (1–3) · ④ run placement & disposition (2–4) · ⑤ model selection & git (2) · ⑥ GitHub mirror (1–4). (N is your real count from the detection facts — the numbers above are the ceiling; a block skipped by detection never fires its questions.)
 
 ```
 ❓ Q1.0 — Run setup how?
@@ -57,7 +57,7 @@ Report a two-line summary of what you found (repo type, existing state, gh avail
     2. skip the wizard — apply every recommended default, show me what was applied, point me at the docs
 ```
 
-On **skip** (decision 13): no further questions are asked — every question resolves to its ➡️ recommendation (state dir `.planning` or the detected markers' recommendation; harness = step 1's wired-dir recommendation, pi on a fresh repo; toggles = recommended; placement = the detection's ➡️; disposition `pr`; tiers = defaults; git = commit; mirror = off). Walk steps 2–7 collecting those resolutions silently, then show the confirmation gate with the complete write list (ground rule 3 still holds — zero side effects before the gate), execute it, and show the applied summary:
+On **skip** (decision 13): no further questions are asked — every question resolves to its ➡️ recommendation (state dir `.planning` or the detected markers' recommendation; harness = step 1's wired-dir recommendation, pi on a fresh repo; toggles = recommended; placement = the detection's ➡️; disposition `pr`; models = the harness's saved default (no pins); git = commit; mirror = off). Walk steps 2–7 collecting those resolutions silently, then show the confirmation gate with the complete write list (ground rule 3 still holds — zero side effects before the gate), execute it, and show the applied summary:
 
 ```
 Setup applied (wizard skipped — every recommended default):
@@ -123,7 +123,7 @@ The skeleton copies from `templates/` into the state dir:
 
 Repair semantics: a destination file that already exists is **left untouched**; only missing files are created. The skeleton also creates empty `<state>/todos/pending/` — the capture inbox `/skill:todo` fills.
 
-Phase templates (`NN-CONTEXT.md`, `NN-RESEARCH.md`, `NN-0N-PLAN.md`, `NN-0N-SUMMARY.md`, `VERIFICATION.md`) and the todo note template (`todos/PENDING-TODO.md`) are never scaffolded into the state dir — they live only in this skill's `templates/` folder (repo-relative in the vendored install). Phase scaffolding is lazy: `define` and `/skill:todo` copy just `NN-CONTEXT.md` when a phase is minted, and every other artifact is created on demand by its producing agent — `NN-RESEARCH.md` by the researcher, `NN-0N-PLAN.md` by the planner, `NN-0N-SUMMARY.md` by each executor, `VERIFICATION.md` by the verifier — straight from that folder when it is written.
+Phase templates (`NN-CONTEXT.md`, `NN-RESEARCH.md`, `NN-0N-PLAN.md`, `NN-0N-SUMMARY.md`, `VERIFICATION.md`), the todo note template (`todos/PENDING-TODO.md`), and the per-harness instruction files (`templates/harness/claude.md`, `templates/harness/hermes.md`) are never scaffolded into the state dir — they live only in this skill's `templates/` folder (repo-relative in the vendored install), read on demand by the agent that needs them (the wizard reads the per-harness files at harness selection). Phase scaffolding is lazy: `define` and `/skill:todo` copy just `NN-CONTEXT.md` when a phase is minted, and every other artifact is created on demand by its producing agent — `NN-RESEARCH.md` by the researcher, `NN-0N-PLAN.md` by the planner, `NN-0N-SUMMARY.md` by each executor, `VERIFICATION.md` by the verifier — straight from that folder when it is written.
 
 ## Step 3b — PERSONAS (repo wiring, written after confirmation)
 
@@ -153,57 +153,11 @@ The four subagent personas — planner, researcher, executor, verifier — power
     ➡️ 1. keep mine
       2. replace with the canonical persona
   ```
-- **hermes** needs no follow-up: the script reports and skips — no writes, no further questions. Relay its note verbatim (it also lands in the gate): `skip    personas — hermes has no agents dir; subagents run as profiles in ~/.hermes/config.yaml`.
 - After the gate approves, run `scripts/wire-agents.sh <harness>` for real, adding `--replace <persona>` for each differing persona the user chose to replace. The script creates the agents dir if absent, skips identical files (compared as converted output), and never touches an un-replaced file.
 
-The chosen harness also lands in config (todo 21): write `"harness": "<token>"` to `<state>/config.json` when the choice is a named harness other than pi — pi is the absent default (a pi choice writes nothing; a rerun that switches back to pi removes the key). `custom` writes nothing (a custom dir has no dispatchable token). `dispatch.sh` reads the key to spawn background runs headlessly: pi verified live; claude / codex / omp experimental; the other tokens are refused loudly at dispatch — the full row lives in bootstrap/README.md's Configuration reference.
+The chosen harness also lands in config (todo 21): write `"harness": "<token>"` to `<state>/config.json` when the choice is a named harness other than pi — pi is the absent default (a pi choice writes nothing; a rerun that switches back to pi removes the key). `custom` writes nothing (a custom dir has no dispatchable token). `dispatch.sh` reads the key to spawn background runs headlessly — the dispatch-capability row (which tokens are verified live, experimental, or refused loudly) lives in bootstrap/README.md's Configuration reference.
 
-**Claude Code harness — permission rules (todo 26, CCS-04; surfaced, never written).** When the chosen harness is `claude`, add this to the wiring conversation: headless `claude -p` runs start in the default permission mode — without allow rules every write and unlisted Bash call is denied mid-run, and Claude Code auto mode blocks a run from writing its own permission rules (live evidence, todo 26 — no shippEdd headless run may ever write them). shippEdd passes per-role `--allowedTools` flags at dispatch (dispatch.sh, CCS-03); this snippet is the user-applied project layer — the union of the run scopes. Show it, and tell the user to apply it by hand into `.claude/settings.json` (committed, binds everyone on the branch) or `.claude/settings.local.json` (gitignored, per-user), or review and save it via `/permissions` — the sanctioned path. Never write it yourself. Rules follow the canonical syntax: `Bash(<cmd>:*)` prefixes; `Edit(path)` covers every file-editing tool — no `Write(...)` rows; paths repo-root-relative (dispatch spawns runs from the repo root). Resolve `<state>` to the chosen state dir and `02-worktrees` to the runs worktrees folder before showing it:
-
-```json
-{
-  "permissions": {
-    "allow": [
-      "Bash(git:*)", "Bash(mv:*)", "Bash(cp:*)", "Bash(mkdir:*)", "Bash(mktemp:*)",
-      "Bash(printf:*)", "Bash(echo:*)", "Bash(python3:*)", "Bash(grep:*)", "Bash(sed:*)",
-      "Bash(awk:*)", "Bash(wc:*)", "Bash(test:*)", "Bash(find:*)", "Bash(ls:*)",
-      "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(cd:*)", "Bash(kill -0:*)",
-      "Bash(bash -n:*)",
-      "Bash(bash .agents/skills/shippEdd/scripts/state-dir.sh:*)",
-      "Bash(bash .agents/skills/shippEdd/scripts/runs-dir.sh:*)",
-      "Bash(bash .agents/skills/shippEdd/scripts/gh-mirror.sh:*)",
-      "Edit(<state>/**)",
-      "Edit(02-worktrees/**)"
-    ]
-  }
-}
-```
-
-**Claude Code harness — skills discovery (todo 27, WIZ-05/06).** Claude Code never reads the harness-shared `.agents/skills/` tree — it discovers skills only under `.claude/skills/`, so without wiring the `/skill:` verbs are invisible to a Claude Code session. When the chosen harness is `claude`, check the suite's skills resolve there: every skill folder under `.agents/skills/shippEdd/` (bootstrap, define, implement, review, todo, wayfind) must have its `.claude/skills/<name>` link present and resolving. When any is missing, close the gap with three gate lines — the script run and the gitignore are normal wizard writes, the settings entry never is:
-
-- **Run** the suite-shipped linker once, from the repo root, so the links exist the moment setup ends — it mirrors both `.agents/skills/<skill>/` and `.agents/skills/<pack>/<skill>/` layouts into `.claude/skills/<skill>` symlinks, drops dangling links, skips name collisions with a stderr warning, and always exits 0:
-
-  ```bash
-  sh .agents/skills/shippEdd/bootstrap/scripts/link-skills.sh
-  ```
-
-- **Gitignore**: when `.claude/skills/` is inside the repo and not already gitignored, append it to `.gitignore` — the links regenerate on every session start and are never committed.
-- **Surface the SessionStart entry** — the user-applied half, exactly like the permission snippet (CCS-04: Claude Code auto mode blocks agent-side settings writes; no shippEdd run may ever write them). Show it, tell the user to paste it into `.claude/settings.json` by hand and restart the session so the hook fires on every future session, and never write it yourself:
-
-  ```json
-  {
-    "hooks": {
-      "SessionStart": [
-        {
-          "type": "command",
-          "command": "sh \"$CLAUDE_PROJECT_DIR/.agents/skills/shippEdd/bootstrap/scripts/link-skills.sh\""
-        }
-      ]
-    }
-  }
-  ```
-
-When all the links already resolve, the discovery wiring is live (a registered hook or an earlier wizard run) — skip all three lines; reruns stay quiet and idempotent.
+**Per-harness instruction files (todo 30, HAR-01..04).** The harness-specific half of this wizard lives in read-and-render files under this skill's `templates/harness/` folder — the source carries the pointer, the file carries the content. When the chosen harness is `claude`, read `templates/harness/claude.md` and follow it: render its snippets — the permission allow-rules JSON and the SessionStart entry — verbatim into this conversation for hand-paste, and render the gate lines it declares into the confirmation gate below (CCS-04: surfaced, never agent-written; a bare path pointer surfaces nothing). When it is `hermes`, read `templates/harness/hermes.md` and follow it — relay its skip note verbatim; its declared gate line replaces the PERSONAS wire line in the gate. The persona-only harnesses (pi, opencode, cursor, codex, gemini, github-copilot) have no file — the generic flow above is their whole story. A missing file is a broken install: stop and recommend rerunning `/skill:bootstrap` from a healthy tree.
 
 **Custom (option 9):** the script stays deterministic — the format inspection is yours (the LLM). Ask for the directory, then:
 
@@ -284,14 +238,16 @@ Then the landing question:
 
 Option 1 writes nothing (absent = pr); option 2 writes `"disposition": "auto-merge"`.
 
-## Step 5 — TIERS
+## Step 5 — MODELS
+
+Model selection is harness-native (HAR-11, todo 32): foreground subagents inherit the session's current model (the personas are deliberately unpinned), and dispatched runs follow the **harness's saved default model** — the default the harness itself persists across sessions and runs. Switching models = saving the harness default once: `/model` in the session, then save (Ctrl+S on pi; plain `/model` saves on claude and codex) — after that, every prompt, foreground and background, uses the selected model.
 
 ```
-❓ Model tiers for subagents — use defaults?
-  ➡️ 1. defaults: researcher = cheap/fast model · planner + verifier = strongest · executor = default model
-    2. customize (name a model id per role, one at a time)
+❓ Model selection for dispatched runs — follow the harness's saved default?
+  ➡️ 1. yes — no pins: every dispatched run uses the harness's saved default model
+    2. pin explicit opt-in overrides (name a model id per role, one at a time — rare: a role that must not follow the saved default)
 ```
-Defaults write nothing (absent = default). Custom tiers persist to `.pi/planning.json` → `models: { researcher, planner, verifier, executor }` — write **only the roles the user actually changed**.
+The recommended choice writes nothing (absent = the saved default). Pins persist to `.pi/planning.json` → `models: { researcher, planner, verifier, executor }` — write **only the roles the user actually named**. A pin is an explicit opt-in override applied at dispatch time via `--model`; the wizard never defaults one in — the harness's saved default is the suite's model source.
 
 ## Step 6 — GIT
 
@@ -329,7 +285,7 @@ Default is local markdown — the mirror is opt-in documentation on top of it, n
   ```bash
   bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan" --role scan
   ```
-  (pass `--model <id>` only if `.pi/planning.json` has a `models.researcher` entry naming a concrete model id). Report dispatch.sh's output line verbatim — the run fills the four files and flips its own marker; nothing waits on it. The scan prompt points at the suite's canonical persona (`.agents/skills/shippEdd/bootstrap/personas/researcher.md`), so a differing wired persona never blocks it and there is no inline fallback.
+  (pass `--model <id>` only if `.pi/planning.json` has a `models.researcher` pin naming a concrete model id — an explicit opt-in override; with no pin, no flag is passed and the run follows the harness's saved default model, HAR-11). Report dispatch.sh's output line verbatim — the run fills the four files and flips its own marker; nothing waits on it. The scan prompt points at the suite's canonical persona (`.agents/skills/shippEdd/bootstrap/personas/researcher.md`), so a differing wired persona never blocks it and there is no inline fallback.
 - **Either way**, end with (and do not run it yourself):
 
   > Setup complete. Next: `/skill:define` to grill out your first phase — in a fresh session (clear this context first; everything durable is on disk).
@@ -348,13 +304,7 @@ I will create/modify:
       create   <path>   (each missing persona, with its conversion — or: none, all wired)
       replace  <path>   (each differing persona the user chose to replace)
       keep     <path>   (each differing persona the user kept)
-    skip     personas — hermes has no agents dir; subagents run as profiles in ~/.hermes/config.yaml   (hermes only — instead of the wire line)
-  CLAUDE PERMISSIONS   (harness=claude only)
-    surface  the permission allow-rules snippet — user-applied by hand (.claude/settings.json or .claude/settings.local.json) or via /permissions; never written by this wizard
-  CLAUDE SKILLS   (harness=claude only, links missing under .claude/skills/)
-    run      sh .agents/skills/shippEdd/bootstrap/scripts/link-skills.sh — the suite's skills resolve under .claude/skills/ the moment setup ends
-    append   .gitignore — .claude/skills (regenerated links; only when not already ignored)
-    surface  the SessionStart entry — user-applied by hand into .claude/settings.json, then restart the session; never written by this wizard
+  HARNESS   (only when the chosen harness has a per-harness file — the gate lines it declares, with their placement, render verbatim from templates/harness/<harness>.md; omit this section for persona-only harnesses and custom)
   CONFIG
     write    .pi/planning.json   (only the non-default keys chosen) — or: none, all defaults
     write    <state>/config.json (toggles [+ harness] [+ github mirror: host/account/repo] [+ runs placement] [+ disposition])
@@ -393,7 +343,7 @@ This repo runs **shippEdd** — a phase loop (discuss → research → plan → 
 | Choice | Written to | When |
 |---|---|---|
 | state dir ≠ `.planning` | `.pi/planning.json` → `state_dir` | only non-default |
-| model tier overrides | `.pi/planning.json` → `models.<role>` | only changed roles |
+| model pins (explicit opt-in overrides) | `.pi/planning.json` → `models.<role>` | only named roles — absent = the harness's saved default |
 | workflow toggles | `<state>/config.json` → `workflow` | always (explicit values) |
 | harness (named, non-pi) | `<state>/config.json` → `harness` | only a named harness other than pi; pi = absent default |
 | github mirror | `<state>/config.json` → `github.*` (mirror/host/account/repo [+ labels/token_env]) | only if chosen |
@@ -413,7 +363,7 @@ If state markers already exist when you reach step 1, skip the fresh wizard:
      ➡️ 1. yes — create only the missing files (a differing persona gets a diff and a replace-or-keep choice first)
        2. no — leave everything as is
    ```
-3. Show the current config (state dir, tiers, toggles, runs placement, disposition, GitHub mirror) and offer to change any single setting — placement changes re-ask the step 4b questions — GitHub mirror changes re-ask the step 7 question. A harness change re-asks step 3b's question. When the config carries a stale `workflow.ui_safety_gate` (retired, phase 08 — todo 18), it is silently ignored by every consumer; the repair gate gains one line: `update   <state>/config.json — retirement note for the ignored ui_safety_gate` — the note lands as a top-level `"retired"` array, the stale key itself left in place (repair, never overwrite):
+3. Show the current config (state dir, model pins, toggles, runs placement, disposition, GitHub mirror) and offer to change any single setting — placement changes re-ask the step 4b questions — GitHub mirror changes re-ask the step 7 question. A harness change re-asks step 3b's question. When the config carries a stale `workflow.ui_safety_gate` (retired, phase 08 — todo 18), it is silently ignored by every consumer; the repair gate gains one line: `update   <state>/config.json — retirement note for the ignored ui_safety_gate` — the note lands as a top-level `"retired"` array, the stale key itself left in place (repair, never overwrite):
 
 ```
 "retired": [
