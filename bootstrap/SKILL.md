@@ -228,25 +228,25 @@ Facts first (step 1 gathered them): how many linked worktrees, and their common 
 
 ```
 ❓ Run placement — where should executor work contexts and transient run state (markers, logs, prompts) live?
-  ➡️ 1. worktrees under <detected folder — or "a worktree we create first" when none is detected>
-    2. worktrees — create a worktree at a path I name (absolute or relative input both accepted)
+  ➡️ 1. worktrees under <detected folder — or "a runs folder we create first" when none is detected>
+    2. worktrees — create the runs folder at a path I name (absolute or relative input both accepted)
     3. branch in the main checkout — executors work on a new branch in the checkout; it switches branches while runs execute (invasiveness accepted)
     4. defaults — transient `$TMPDIR` home; work contexts auto-detect (worktrees when the repo has them, branch otherwise)
 ```
 
 - ➡️ marks option 1 when linked worktrees exist, option 3 when the repo is worktree-less and the user seems minimal, otherwise option 1.
-- **Option 1, no worktrees detected yet** (or option 2): ask for the path — absolute or relative to the repo root, free text. Create the worktree (it lands in the confirmation gate):
+- **Option 1, no worktrees detected yet** (or option 2): ask for the path — absolute or relative to the repo root, free text. The path names the runs folder itself (config `runs.dir` — the runs home, and the base the loop mints run worktrees under, mirroring their branch path) — never a worktree inside it. Create the folder (it lands in the confirmation gate):
 
   ```bash
-  git worktree add <path> -b <basename-of-path>
+  mkdir -p <path>
   ```
 
-  (forked from HEAD; branch named after the path's basename). Then treat it like option 1 with `<path>`'s dirname as the folder.
+  (a plain folder, no branch: `runs-dir.sh` resolves from the config this wizard writes, not from the folder's contents — the folder's only job is to exist on disk).
 - **Option 1, worktrees detected**: the folder is the detected common folder; nothing is created.
 - **Option 3**: branch mode.
 - **Option 4**: the documented defaults — write nothing (absent keys are the defaults).
 
-Persist per the persistence rules — non-default choices only, merged into `<state>/config.json`: options 1/2 → `{"runs": {"mode": "worktrees", "dir": "<the folder, repo-relative unless the user gave absolute>"}}`; option 3 → `{"runs": {"mode": "branch"}}`; option 4 → nothing. When `runs.dir` points inside the repo and is not already gitignored, append it to `.gitignore` (gate line: `append .gitignore — <dir> (runs home)`).
+Persist per the persistence rules — non-default choices only, merged into `<state>/config.json`: options 1/2 → `{"runs": {"mode": "worktrees", "dir": "<the named runs folder, repo-relative unless the user gave absolute>"}}`; option 3 → `{"runs": {"mode": "branch"}}`; option 4 → nothing. When `runs.dir` points inside the repo and is not already gitignored, append it to `.gitignore` (gate line: `append .gitignore — <dir> (runs home)`).
 
 Then the landing question:
 
