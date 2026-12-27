@@ -179,6 +179,32 @@ The chosen harness also lands in config (todo 21): write `"harness": "<token>"` 
 }
 ```
 
+**Claude Code harness — skills discovery (todo 27, WIZ-05/06).** Claude Code never reads the harness-shared `.agents/skills/` tree — it discovers skills only under `.claude/skills/`, so without wiring the `/skill:` verbs are invisible to a Claude Code session. When the chosen harness is `claude`, check the suite's skills resolve there: every skill folder under `.agents/skills/shippEdd/` (bootstrap, define, implement, review, todo, wayfind) must have its `.claude/skills/<name>` link present and resolving. When any is missing, close the gap with three gate lines — the script run and the gitignore are normal wizard writes, the settings entry never is:
+
+- **Run** the suite-shipped linker once, from the repo root, so the links exist the moment setup ends — it mirrors both `.agents/skills/<skill>/` and `.agents/skills/<pack>/<skill>/` layouts into `.claude/skills/<skill>` symlinks, drops dangling links, skips name collisions with a stderr warning, and always exits 0:
+
+  ```bash
+  sh .agents/skills/shippEdd/bootstrap/scripts/link-skills.sh
+  ```
+
+- **Gitignore**: when `.claude/skills/` is inside the repo and not already gitignored, append it to `.gitignore` — the links regenerate on every session start and are never committed.
+- **Surface the SessionStart entry** — the user-applied half, exactly like the permission snippet (CCS-04: Claude Code auto mode blocks agent-side settings writes; no shippEdd run may ever write them). Show it, tell the user to paste it into `.claude/settings.json` by hand and restart the session so the hook fires on every future session, and never write it yourself:
+
+  ```json
+  {
+    "hooks": {
+      "SessionStart": [
+        {
+          "type": "command",
+          "command": "sh \"$CLAUDE_PROJECT_DIR/.agents/skills/shippEdd/bootstrap/scripts/link-skills.sh\""
+        }
+      ]
+    }
+  }
+  ```
+
+When all the links already resolve, the discovery wiring is live (a registered hook or an earlier wizard run) — skip all three lines; reruns stay quiet and idempotent.
+
 **Custom (option 9):** the script stays deterministic — the format inspection is yours (the LLM). Ask for the directory, then:
 
 1. Read the named directory: list any existing agent-definition files and read one or two for format (plain md frontmatter? a `mode:` field? TOML? something else?).
@@ -228,25 +254,25 @@ Facts first (step 1 gathered them): how many linked worktrees, and their common 
 
 ```
 ❓ Run placement — where should executor work contexts and transient run state (markers, logs, prompts) live?
-  ➡️ 1. worktrees under <detected folder — or "a worktree we create first" when none is detected>
-    2. worktrees — create a worktree at a path I name (absolute or relative input both accepted)
+  ➡️ 1. worktrees under <detected folder — or "a runs folder we create first" when none is detected>
+    2. worktrees — create the runs folder at a path I name (absolute or relative input both accepted)
     3. branch in the main checkout — executors work on a new branch in the checkout; it switches branches while runs execute (invasiveness accepted)
     4. defaults — transient `$TMPDIR` home; work contexts auto-detect (worktrees when the repo has them, branch otherwise)
 ```
 
 - ➡️ marks option 1 when linked worktrees exist, option 3 when the repo is worktree-less and the user seems minimal, otherwise option 1.
-- **Option 1, no worktrees detected yet** (or option 2): ask for the path — absolute or relative to the repo root, free text. Create the worktree (it lands in the confirmation gate):
+- **Option 1, no worktrees detected yet** (or option 2): ask for the path — absolute or relative to the repo root, free text. The path names the runs folder itself (config `runs.dir` — the runs home, and the base the loop mints run worktrees under, mirroring their branch path) — never a worktree inside it. Create the folder (it lands in the confirmation gate):
 
   ```bash
-  git worktree add <path> -b <basename-of-path>
+  mkdir -p <path>
   ```
 
-  (forked from HEAD; branch named after the path's basename). Then treat it like option 1 with `<path>`'s dirname as the folder.
+  (a plain folder, no branch: `runs-dir.sh` resolves from the config this wizard writes, not from the folder's contents — the folder's only job is to exist on disk).
 - **Option 1, worktrees detected**: the folder is the detected common folder; nothing is created.
 - **Option 3**: branch mode.
 - **Option 4**: the documented defaults — write nothing (absent keys are the defaults).
 
-Persist per the persistence rules — non-default choices only, merged into `<state>/config.json`: options 1/2 → `{"runs": {"mode": "worktrees", "dir": "<the folder, repo-relative unless the user gave absolute>"}}`; option 3 → `{"runs": {"mode": "branch"}}`; option 4 → nothing. When `runs.dir` points inside the repo and is not already gitignored, append it to `.gitignore` (gate line: `append .gitignore — <dir> (runs home)`).
+Persist per the persistence rules — non-default choices only, merged into `<state>/config.json`: options 1/2 → `{"runs": {"mode": "worktrees", "dir": "<the named runs folder, repo-relative unless the user gave absolute>"}}`; option 3 → `{"runs": {"mode": "branch"}}`; option 4 → nothing. When `runs.dir` points inside the repo and is not already gitignored, append it to `.gitignore` (gate line: `append .gitignore — <dir> (runs home)`).
 
 Then the landing question:
 
@@ -325,12 +351,16 @@ I will create/modify:
     skip     personas — hermes has no agents dir; subagents run as profiles in ~/.hermes/config.yaml   (hermes only — instead of the wire line)
   CLAUDE PERMISSIONS   (harness=claude only)
     surface  the permission allow-rules snippet — user-applied by hand (.claude/settings.json or .claude/settings.local.json) or via /permissions; never written by this wizard
+  CLAUDE SKILLS   (harness=claude only, links missing under .claude/skills/)
+    run      sh .agents/skills/shippEdd/bootstrap/scripts/link-skills.sh — the suite's skills resolve under .claude/skills/ the moment setup ends
+    append   .gitignore — .claude/skills (regenerated links; only when not already ignored)
+    surface  the SessionStart entry — user-applied by hand into .claude/settings.json, then restart the session; never written by this wizard
   CONFIG
     write    .pi/planning.json   (only the non-default keys chosen) — or: none, all defaults
     write    <state>/config.json (toggles [+ harness] [+ github mirror: host/account/repo] [+ runs placement] [+ disposition])
     append   AGENTS.md — "## Workflow" block   (or: merge — block already exists)
-  RUNS   (only when applicable — placement created a worktree / gitignored a dir)
-    create   worktree <path> (branch <basename>)   — the runs worktrees folder
+  RUNS   (only when applicable — placement created the runs folder)
+    create   <path>   — the runs folder (mkdir -p; a plain folder — never a git worktree)
     append   .gitignore — <dir> (runs home)
   GIT
     commit   "chore: shippEdd setup"   |   append .gitignore entry

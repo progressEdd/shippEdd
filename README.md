@@ -78,18 +78,30 @@ What each piece is for. The three headline files answer different questions — 
 - **`phases/<NN>-<slug>/`** — one folder per phase, holding its full record: the decisions made while planning it (`CONTEXT.md`), background gathered first (`RESEARCH.md`), the work orders (`NN-YY-PLAN.md` — exact files, changes, and a command that checks each result), what was actually done (`NN-YY-SUMMARY.md`, `status: complete` = finished), fix plans for problems a check caught (`NN-FX1-PLAN.md`), and the final independent check that re-ran everything (`VERIFICATION.md`).
 ## Use shippEdd in your project
 
-Embed these skills into any repo with `git subtree`. On pi, opencode, cursor, codex, gemini, and github copilot hosts they live under `.agents/skills/shippEdd/`, where those harnesses discover them. **Claude Code hosts are the exception**: Anthropic doesn't support the `.agents/skills/` convention — Claude Code discovers skills only under `.claude/skills/` — so install there instead (docs-only: shippEdd ships no discovery machinery, no hooks, no link scripts).
+Embed these skills into any repo with `git subtree`. They live under `.agents/skills/shippEdd/` — the one install path for every host: pi, opencode, cursor, codex, gemini, and github copilot discover them there directly, and Claude Code hosts run the same tree plus the one wiring step below.
 
 ### Add
 ```bash
 git subtree add --prefix=.agents/skills/shippEdd https://github.com/progressEdd/shippEdd.git master --squash
 ```
 
-### Add (Claude Code hosts)
-```bash
-git subtree add --prefix=.claude/skills https://github.com/progressEdd/shippEdd.git master --squash
+### Claude Code hosts — paste one entry, restart
+Anthropic never adopted the cross-harness `.agents/skills/` convention it started: Claude Code discovers skills only under `.claude/skills/`. shippEdd ships the bridge — `bootstrap/scripts/link-skills.sh` mirrors `.agents/skills/` into `.claude/skills/` as symlinks on every session start. Paste this into `.claude/settings.json`, then restart the session:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "sh \"$CLAUDE_PROJECT_DIR/.agents/skills/shippEdd/bootstrap/scripts/link-skills.sh\""
+      }
+    ]
+  }
+}
 ```
-The six skills land directly where Claude Code reads them (`.claude/skills/bootstrap/SKILL.md`, …). The suite's scripts, personas, prompts, and templates ride along under the same prefix: wherever a skill references `.agents/skills/shippEdd/…`, read `.claude/skills/…` on a Claude host — same tree, different prefix (the tip below applies to any prefix). Headless `claude -p` dispatch also needs the permission rules bootstrap surfaces at setup — apply them by hand or via `/permissions`.
+
+This paste is the fresh Claude-host entry point: until the links exist, `/skill:bootstrap` is invisible to Claude Code — with them, the wizard runs and finishes the wiring (personas into `.claude/agents/`, the permission allow-rules snippet headless `claude -p` dispatch needs, and a gitignore on `.claude/skills/` so the regenerating links are never committed). Live links auto-follow subtree pulls — one `git subtree pull` updates every harness. A link-less fallback exists: `git subtree add --prefix=.claude/skills https://github.com/progressEdd/shippEdd.git master --squash` plants the same tree where Claude Code reads it — same tree, different prefix, but no hook; prefer the entry.
 
 ### Pull updates
 ```bash
