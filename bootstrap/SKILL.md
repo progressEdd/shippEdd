@@ -204,14 +204,14 @@ Chosen values are written explicitly to `<state>/config.json` → `workflow` (`r
 
 ## Step 4b — RUN PLACEMENT & DISPOSITION
 
-Facts first (step 1 gathered them): how many linked worktrees, and their common folder. Explain the trade in one breath before asking: **worktrees** give each run its own working tree — the main checkout stays untouched, runs survive reboots when placed in the repo's worktrees folder, and parallel branches stay checked out side by side; **branch mode** needs nothing extra but the main checkout switches onto the run's branch while work executes; the **tmp default** is transient only — markers and ledgers under `$TMPDIR`, wiped on reboot, worktree-less repos fall back to branch mode for work contexts.
+Facts first (step 1 gathered them): how many linked worktrees, and their common folder. Explain the trade in one breath before asking: **worktrees** give each run its own working tree — the main checkout stays untouched, runs survive reboots when placed in the repo's worktrees folder, and parallel branches stay checked out side by side; **branch mode** needs nothing extra but the main checkout switches onto the run's branch while work executes. Either way, run bookkeeping (markers, logs, prompts, ledgers) lives in the repo's on-disk `shippEdd/` tree — inside the worktrees folder when the repo has one, at the repo root otherwise — advisory, never tracked, for work contexts.
 
 ```
 ❓ Run placement — where should executor work contexts and transient run state (markers, logs, prompts) live?
   ➡️ 1. worktrees under <detected folder — or "a runs folder we create first" when none is detected>
     2. worktrees — create the runs folder at a path I name (absolute or relative input both accepted)
     3. branch in the main checkout — executors work on a new branch in the checkout; it switches branches while runs execute (invasiveness accepted)
-    4. defaults — transient `$TMPDIR` home; work contexts auto-detect (worktrees when the repo has them, branch otherwise)
+    4. defaults — the in-repo `shippEdd/` tree under the detected worktrees folder, or at the repo root when the repo has none; work contexts auto-detect (worktrees when the repo has them, branch otherwise)
 ```
 
 - ➡️ marks option 1 when linked worktrees exist, option 3 when the repo is worktree-less and the user seems minimal, otherwise option 1.
