@@ -72,6 +72,15 @@
 # HEAD, never a worktree (the empty-master pattern rejected), bookkeeping at the
 # ledger root beside phase dirs, the label discarded once the map's artifacts land;
 # define's admission rule carries the phase-13 amendment (FPT-06).
+# Phase 13 adds (32) the port script on two scratch repos: the full port
+# (dry-run lists and changes nothing; a live-PID marker refuses, --force never
+# overrides it; a stale marker refuses without --force; refs renamed in place at
+# the same SHA, remote twins pushed/deleted, the live mirror moved and repaired,
+# the husk pruned, bookkeeping into <tree>/runs/, the tracked state dir git-mv'd
+# with its config pins rewritten, the GitHub label renamed; one receipt line per
+# move; a re-run is idempotent) and the forced two-step + --skip-remote +
+# --skip-state-dir shape (FPT-08/09/13). Case-insensitive filesystems themselves
+# remain unverified here (btrfs) — the two-step code path is what is pinned.
 # Phase 13 adds (28) the state-dir default: .shippEdd on a fresh repo, a legacy
 # .planning honored only when that is what exists, the $PLANNING_DIR env var and
 # the .pi/planning.json state_dir override untouched, and every skill's Step 0
@@ -1136,6 +1145,147 @@ else
   bad "a scan worktree flipped the topology"
 fi
 rm -rf "$repo/.planning/codebase"
+
+echo "case 32 — the port script: refs → remote twins → mirrors/tree → bookkeeping → state dir → label; dry-run, live-PID refusal, stale --force, idempotence, forced two-step, --skip-remote/--skip-state-dir (FPT-08/09/13)"
+P32="$repo/.agents/skills/shippEdd/scripts/port-to-shippEdd.sh"
+[ -x "$P32" ] && ok "port-to-shippEdd.sh ships executable in the shared scripts home (FPT-08)" || bad "port script missing or not executable: $P32"
+ns_old="ship""pedd"      # the legacy namespace, split so this file stays guard-clean (case 26)
+mkport() {  # mkport <dir> <with-mirror:1|0> — a scratch repo on the OLD footprint: lowercase refs, a bare remote with twins, a tracked .planning, a linked worktree
+  local d="$1" with_mirror="$2"
+  git init -q "$d"; git -C "$d" config user.email selftest@shippEdd.invalid; git -C "$d" config user.name "shippEdd selftest"
+  git -C "$d" checkout -q -b main
+  mkdir -p "$d/.planning/phases/01-port" "$d/02-worktrees"
+  printf -- '---\nwave: 1\ndepends_on: []\ntarget: main\n---\n' > "$d/.planning/phases/01-port/01-01-PLAN.md"
+  printf '# State\n' > "$d/.planning/STATE.md"; printf '# Roadmap\n' > "$d/.planning/ROADMAP.md"
+  printf '{\n  "github": {"mirror": true, "repo": "o/r", "labels": ["%s"]}\n}\n' "$ns_old" > "$d/.planning/config.json"
+  git -C "$d" add -A; git -C "$d" commit -q -m "legacy footprint"
+  git -C "$d" branch "$ns_old/implement/phase-01-port" main
+  git -C "$d" branch "$ns_old/research/phase-02-port" main
+  git -C "$d" worktree add -q "$d/02-worktrees/prod-wt" -b wt
+  if [ "$with_mirror" = 1 ]; then
+    git -C "$d" worktree add -q "$d/02-worktrees/$ns_old/implement/phase-01-port" "$ns_old/implement/phase-01-port"
+  else
+    mkdir -p "$d/02-worktrees/$ns_old/implement"      # the empty husk merge-back leaves behind
+  fi
+  git init -q --bare "$d-remote.git"; git -C "$d" remote add origin "$d-remote.git"
+  git -C "$d" push -q origin "refs/heads/$ns_old/implement/phase-01-port" "refs/heads/$ns_old/research/phase-02-port"
+}
+# --- scratch A: the full port ---------------------------------------------------------------------
+A="$tmp/port-a"; mkport "$A" 1
+mkdir -p "$A/.pi"; printf '{\n  "state_dir": ".planning"\n}\n' > "$A/.pi/planning.json"; git -C "$A" add .pi/planning.json; git -C "$A" commit -q -m "pin"
+oldA="$TMPDIR/shippEdd"; mkdir -p "$oldA/01-port/01-01" "$oldA/codebase-scan"      # A has no runs.dir → the retired flat tmp default is its legacy home
+printf 'x\n' > "$oldA/01-port/01-01/01-01.done"; printf 'x\n' > "$oldA/codebase-scan/codebase-scan.done"
+shaA="$(git -C "$A" rev-parse "$ns_old/implement/phase-01-port")"
+mkdir -p "$tmp/fakegh-port"; printf '%s\n' "$ns_old" > "$tmp/fakegh-port/label"; : > "$tmp/gh-calls-port"
+portA() { (cd "$A" && PATH="$tmp/bin-fake:$PATH" FAKEGH="$tmp/fakegh-port" GH_CALLS="$tmp/gh-calls-port" bash "$P32" "$@" 2>&1); }
+dryA="$(portA --dry-run)"; rcA=$?
+if [ "$rcA" -eq 0 ] && printf '%s\n' "$dryA" | grep -qF "would: git branch -m $ns_old/implement/phase-01-port → shippEdd/implement/phase-01-port" \
+   && printf '%s\n' "$dryA" | grep -qF 'would: git mv .planning .shippEdd' \
+   && printf '%s\n' "$dryA" | grep -qF "would: gh label edit $ns_old --name shippEdd -R o/r" \
+   && [ -d "$A/.planning" ] && git -C "$A" rev-parse --verify -q "refs/heads/$ns_old/implement/phase-01-port" >/dev/null; then
+  ok "--dry-run lists every planned move (refs, state dir, label) and changes nothing"
+else
+  bad "dry-run wrong: rc=$rcA out=$dryA"
+fi
+mkdir -p "$oldA/01-port"; printf '%s\n' "$$" > "$oldA/01-port/01-verify.running"   # this selftest's own PID — alive
+outA="$(portA)"; rcA=$?; outF="$(portA --force)"; rcF=$?
+if [ "$rcA" -eq 1 ] && [ "$rcF" -eq 1 ] && printf '%s\n' "$outA" | grep -qF "REFUSED: run '01-verify' is live (PID $$" \
+   && printf '%s\n' "$outF" | grep -qF "REFUSED: run '01-verify' is live" && printf '%s\n' "$outA" | grep -qF 'watch-run.sh'; then
+  ok "a live run marker refuses the port — naming the run, its PID, and the watch command — and --force does not override it"
+else
+  bad "live guard wrong: rc=$rcA/$rcF out=$outA force=$outF"
+fi
+printf '999999999\n' > "$oldA/01-port/01-verify.running"                                 # dead PID
+outA="$(portA)"; rcA=$?
+if [ "$rcA" -eq 1 ] && printf '%s\n' "$outA" | grep -qF 'stale .running marker(s)' && printf '%s\n' "$outA" | grep -qF -- '--force'; then
+  ok "a stale (dead-PID) marker refuses by default and names --force as the way past it"
+else
+  bad "stale guard wrong: rc=$rcA out=$outA"
+fi
+outA="$(portA --force)"; rcA=$?; echo "$outA"
+treeA="$A/02-worktrees/shippEdd"
+if [ "$rcA" -eq 0 ] && [ "$(git -C "$A" rev-parse shippEdd/implement/phase-01-port)" = "$shaA" ] \
+   && [ -z "$(git -C "$A" for-each-ref --format='%(refname)' "refs/heads/$ns_old/")" ] \
+   && git -C "$A" rev-parse --verify -q refs/heads/shippEdd/research/phase-02-port >/dev/null; then
+  ok "--force ports past the stale marker: every lowercase ref is renamed in place at the same SHA (implement + research label), none left behind"
+else
+  bad "ref rename wrong: rc=$rcA out=$outA"
+fi
+if git --git-dir="$A-remote.git" rev-parse --verify -q refs/heads/shippEdd/implement/phase-01-port >/dev/null \
+   && git --git-dir="$A-remote.git" rev-parse --verify -q refs/heads/shippEdd/research/phase-02-port >/dev/null \
+   && ! git --git-dir="$A-remote.git" rev-parse --verify -q "refs/heads/$ns_old/implement/phase-01-port" >/dev/null 2>&1; then
+  ok "remote twins renamed: the new refs pushed, the old deleted — never both spellings live on the remote"
+else
+  bad "remote rename wrong: $(git --git-dir="$A-remote.git" for-each-ref --format='%(refname)')"
+fi
+mirrorA="$treeA/implement/phase-01-port"
+if [ -d "$mirrorA" ] && [ ! -e "$A/02-worktrees/$ns_old" ] \
+   && git -C "$A" worktree list --porcelain | grep -qF "worktree $mirrorA" \
+   && ! git -C "$A" worktree list --porcelain | grep -q '^prunable' \
+   && [ -z "$(git -C "$mirrorA" status --porcelain 2>&1)" ]; then
+  ok "the live mirror moved under the tree (git worktree move + repair), the empty legacy husk is gone, nothing prunable"
+else
+  bad "mirror move wrong: $(git -C "$A" worktree list --porcelain)"
+fi
+if [ ! -e "$A/.planning" ] && git -C "$A" ls-files .shippEdd/STATE.md | grep -q . \
+   && [ "$(cd "$A" && bash "$repo/.agents/skills/shippEdd/scripts/state-dir.sh")" = .shippEdd ]; then
+  ok "the tracked state dir moved by git mv (history kept, files still tracked) and resolves as .shippEdd — the fallback read is no longer needed"
+else
+  bad "state dir move wrong: $(git -C "$A" status --porcelain | head -n 3)"
+fi
+if [ -f "$treeA/runs/01-port/01-01/01-01.done" ] && [ -f "$treeA/runs/codebase-scan/codebase-scan.done" ] \
+   && [ -f "$treeA/runs/01-port/01-verify.running" ] \
+   && [ -z "$(ls -d "$oldA"/[0-9][0-9]-* "$oldA"/codebase-scan* 2>/dev/null)" ]; then
+  ok "runs bookkeeping moved into <tree>/runs/ — the phase ledger dir and the scan dir, the stale marker riding along; the old home holds neither any more"
+else
+  bad "bookkeeping move wrong: old=[$(ls "$oldA" 2>/dev/null)] new=[$(ls "$treeA/runs" 2>/dev/null)]"
+fi
+if grep -qF '"state_dir": ".shippEdd"' "$A/.pi/planning.json" && grep -qF '["shippEdd"]' "$A/.shippEdd/config.json" \
+   && ! grep -qF "\"$ns_old\"" "$A/.shippEdd/config.json" "$A/.pi/planning.json"; then
+  ok "config rewrites: the state_dir pin and the github.labels default follow the rename"
+else
+  bad "config rewrites wrong"
+fi
+if [ "$(cat "$tmp/fakegh-port/label")" = shippEdd ] && [ "$(cat "$tmp/fakegh-port/label-edited-from")" = "$ns_old" ] \
+   && grep -qF "label edit $ns_old --name shippEdd -R o/r" "$tmp/gh-calls-port"; then
+  ok "the GitHub label is RENAMED (gh label edit <old> --name shippEdd) — never create-and-relabel; labeled issues carry over"
+else
+  bad "label rename wrong: calls=$(cat "$tmp/gh-calls-port" 2>/dev/null)"
+fi
+outA2="$(portA)"; rcA2=$?
+if [ "$rcA2" -eq 0 ] && printf '%s\n' "$outA" | grep -qF "ref     $ns_old/implement/phase-01-port → shippEdd/implement/phase-01-port" \
+   && printf '%s\n' "$outA" | grep -qF 'state   .planning → .shippEdd' \
+   && printf '%s\n' "$outA2" | grep -qF 'port     nothing to do' \
+   && ! printf '%s\n' "$outA2" | grep -qF 'label edit'; then
+  ok "the receipt prints one repo-relative line per move (path-display law), and a re-run is idempotent — nothing to do, no second label edit"
+else
+  bad "receipt/idempotence wrong: first=$outA second=$outA2"
+fi
+# --- scratch B: forced two-step + --skip-remote + --skip-state-dir (the empty-husk shape) ---------
+B="$tmp/port-b"; mkport "$B" 0
+oldB="$tmp/tmp-b/shippEdd"; mkdir -p "$oldB/01-port/01-01"; printf 'x\n' > "$oldB/01-port/01-01/01-01.done"
+outB="$(cd "$B" && TMPDIR="$tmp/tmp-b" SHIPPEDD_PORT_TWO_STEP=1 bash "$P32" --skip-remote --skip-state-dir 2>&1)"; rcB=$?; echo "$outB"
+treeB="$B/02-worktrees/shippEdd"
+if [ "$rcB" -eq 0 ] && [ -z "$(git -C "$B" for-each-ref --format='%(refname)' "refs/heads/$ns_old/")" ] \
+   && [ -z "$(git -C "$B" branch --list 'shippEdd-port-tmp*')" ] \
+   && [ -d "$treeB/implement" ] && [ ! -e "$B/02-worktrees/$ns_old" ] && [ ! -e "$B/02-worktrees/.shippEdd.port-tmp" ] \
+   && [ -f "$treeB/runs/01-port/01-01/01-01.done" ] \
+   && git -C "$B" worktree list --porcelain | grep -qF "worktree $B/02-worktrees/prod-wt" && ! git -C "$B" worktree list --porcelain | grep -q '^prunable'; then
+  ok "forced two-step mode (the case-insensitive-filesystem recipe): refs and the husk tree dir rename through a scratch name, nothing scratch remains, the ledger follows, the sibling worktree stays healthy"
+else
+  bad "two-step port wrong: rc=$rcB out=$outB refs=$(git -C "$B" for-each-ref --format='%(refname)' refs/heads/)"
+fi
+if git --git-dir="$B-remote.git" rev-parse --verify -q "refs/heads/$ns_old/implement/phase-01-port" >/dev/null 2>&1 \
+   && ! git --git-dir="$B-remote.git" rev-parse --verify -q refs/heads/shippEdd/implement/phase-01-port >/dev/null 2>&1; then
+  ok "--skip-remote leaves the remote twins exactly as they were (handled by hand later)"
+else
+  bad "--skip-remote touched the remote"
+fi
+if [ -d "$B/.planning" ] && [ ! -e "$B/.shippEdd" ] && [ "$(cd "$B" && bash "$repo/.agents/skills/shippEdd/scripts/state-dir.sh")" = .planning ]; then
+  ok "--skip-state-dir leaves .planning in place — still honored through the fallback read (this repo's own at-ship shape)"
+else
+  bad "--skip-state-dir touched the state dir"
+fi
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi
