@@ -108,6 +108,14 @@ This paste is the fresh Claude-host entry point: until the links exist, `/skill:
 git subtree pull --prefix=.agents/skills/shippEdd https://github.com/progressEdd/shippEdd.git master --squash
 ```
 
+### Moving an existing repo to the current footprint
+Repos set up before phase 13 carry the older footprint — a `.planning/` state dir, flat `/tmp/shippEdd` run bookkeeping, lowercase run refs. One owner-run script ports them; nothing runs it for you, and it refuses while a run is live:
+
+```bash
+bash .agents/skills/shippEdd/scripts/port-to-shippEdd.sh --dry-run   # list every move first
+bash .agents/skills/shippEdd/scripts/port-to-shippEdd.sh             # refs → mirrors → bookkeeping → state dir → GitHub label
+```
+
 ### Contribute changes back
 Edits made in your embedded copy can be pushed back as a branch for review:
 ```bash

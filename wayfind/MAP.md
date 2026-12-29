@@ -18,6 +18,7 @@ Situations that drop you onto the flow mid-stream:
 - **An idea strikes mid-phase** → `/skill:todo` — parks it as a numbered todo in one line, no derail. Promote a batch into a new roadmap phase when they pile up.
 - **You're lost, or a new session just started** → `/skill:wayfind` — reads the state dir, renders position + runs + the one command to type. Never advances anything.
 - **The skeleton is damaged or a toggle needs changing** → rerun `/skill:bootstrap` — same entry point as fresh setup, repair semantics.
+- **The repo predates the current footprint** — a `.planning/` state dir, `/tmp/shippEdd` run bookkeeping, lowercase run refs → run the port script, owner-initiated and never automatic: `bash .agents/skills/shippEdd/scripts/port-to-shippEdd.sh --dry-run` to list the moves, then again without the flag (refs → mirrors → bookkeeping → state dir → GitHub label; it refuses while a run is live). *Go there when* a session finds the old shape on disk and nothing is running — never re-derive the migration by hand.
 
 ## Loop notes
 
