@@ -30,7 +30,7 @@ You are the orchestrator for the verify→ship half of the phase loop. You dispa
 
 ## Step 0 — resolve the state dir
 
-Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.planning`).
+Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
 
 If that dir lacks both `STATE.md` and `ROADMAP.md`, no workflow state exists. Say:
 
@@ -65,7 +65,7 @@ Report a two-line summary (phase, plans with completed SUMMARYs, prior verificat
 
 Template source for the artifact: `.agents/skills/shippEdd/bootstrap/templates/VERIFICATION.md` (repo-relative — the skill's own templates; there is no scaffolded copy). If it is missing, stop and recommend rerunning `/skill:bootstrap` (it repairs the skill folder's templates without touching existing content).
 
-Resolve `home="$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)"` (config-driven; default `${TMPDIR:-/tmp}/shippEdd` — transient state never under `<state>/`) and compose `$home/<NN>-<slug>/<id>.prompt.md` — a fully self-contained prompt (the detached run loads nothing else) — from the suite's prompt template: read `.agents/skills/shippEdd/prompts/verify-prompt.md` (its persona line points at the canonical verifier — the single source of truth, never a copy — and the path resolves on every harness) and `.agents/skills/shippEdd/prompts/completion-contract.md`; substitute the template's placeholders (state dir, phase, REQ-IDs, run id — every path repo-relative; the detached run starts at the repo root, so relative paths resolve and nothing machine-specific lands in the run dir); render the completion contract — the shared file's block with the template's three parameters filled — as the prompt's closing section, its content landing inline in the written prompt.
+Resolve `home="$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)"` (config-driven; default the in-repo `shippEdd/` tree's `runs/` — advisory state, never under `<state>/`) and compose `$home/<NN>-<slug>/<id>.prompt.md` — a fully self-contained prompt (the detached run loads nothing else) — from the suite's prompt template: read `.agents/skills/shippEdd/prompts/verify-prompt.md` (its persona line points at the canonical verifier — the single source of truth, never a copy — and the path resolves on every harness) and `.agents/skills/shippEdd/prompts/completion-contract.md`; substitute the template's placeholders (state dir, phase, REQ-IDs, run id — every path repo-relative; the detached run starts at the repo root, so relative paths resolve and nothing machine-specific lands in the run dir); render the completion contract — the shared file's block with the template's three parameters filled — as the prompt's closing section, its content landing inline in the written prompt.
 
 The completion contract is canonical — composed from the shared `prompts/completion-contract.md`, the same skeleton define's research prompts compose from; only the parameters differ. If `.agents/skills/shippEdd/bootstrap/personas/verifier.md` is missing, stop and say so — the suite's personas travel inside the bootstrap skill (`bootstrap/personas/` — the canonical copy; wiring only ever copies outward).
 
@@ -74,7 +74,7 @@ Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-
 Report dispatch.sh's output line to the user verbatim, e.g.:
 
 ```
-dispatched 01-verify (PID 1234) → /tmp/shippEdd/01-auth/01-verify.log
+dispatched 01-verify (PID 1234) → 02-worktrees/shippEdd/runs/01-auth/01-verify.log
 ```
 
 Then tell the user they can walk away: re-run `/skill:review` at any time — when VERIFICATION.md carries a fresh verdict it reads it and continues from there; products are truth, same as implement. Watching live: `bash .agents/skills/shippEdd/scripts/watch-run.sh <state> <NN> <slug> verify <id>` (opt-in, user-run — blocks until the verdict lands; exit 0 done · 2 failed · 4 timeout), `bash .agents/skills/shippEdd/scripts/dispatch.sh --status --state-dir $home/<NN>-<slug>`, `tail $home/<NN>-<slug>/<id>.log`. Stop — never wait, never poll.
@@ -186,7 +186,8 @@ Runs only on `## VERIFICATION PASSED` or "every gap accepted" — never with an 
       Master landing SHA — era-aware, first hit wins, newest match (the `merge_sha()` chain law from `scripts/gh-mirror.sh`, at phase granularity — 07-RESEARCH Q1):
 
       ```bash
-      git log master --merges --grep "merge(shippedd/implement/phase-<NN>-<slug>)" -1 --format='%h %cI %s'  # phase 10+ era (the implement-branch bubble)
+      git log master --merges --grep "merge(shippEdd/implement/phase-<NN>-<slug>)" -1 --format='%h %cI %s'   # phase 13+ era (the capital-E implement-branch bubble)
+      git log master --merges --grep "merge(ship[p]edd/implement/phase-<NN>-<slug>)" -1 --format='%h %cI %s'  # phases 10–12 era (the lowercase bubble — history keeps its spelling; [p] matches it while staying guard-clean)
       git log master --merges --grep "merge(<NN>-<slug>/" -1 --format='%h %cI %s'         # per-phase / per-plan gate bubbles (phases 03+; the newest closes the phase)
       git log master --merges --grep "agent/<NN>-<slug>/master" -1 --format='%h %cI %s'   # PR-disposition landings (phase 06+ era)
       git log master --grep "(<NN>-" -1 --format='%h %cI %s'                              # conventional plan-id commits (phases 01/02, linear era)
@@ -218,13 +219,13 @@ Runs only on `## VERIFICATION PASSED` or "every gap accepted" — never with an 
 7. **Phase PR body** (todo 17, decisions 10 + 12) — iff the disposition is `pr` (resolve with `bash .agents/skills/shippEdd/scripts/runs-dir.sh disposition` — absent key = `pr`): the phase's single PR was opened by merge-back at phase end; ship composes its final body by EDITING that PR — never creating a second one, never merging it (the user's merge is the final review gate; ship completes with the PR open). `<target>` is the phase's landing branch (every plan's `target` frontmatter — one branch per phase). Locate the PR:
 
    ```bash
-   gh pr view "shippedd/implement/phase-<NN>-<slug>" --json url -q .url
+   gh pr view "shippEdd/implement/phase-<NN>-<slug>" --json url -q .url
    ```
 
    - **PR located** — compose the final body per this skill's `review/pr-format.md` (Summary / Evidence / Merge Danger), building from the phase's products: the SUMMARYs (what changed — the Summary view), VERIFICATION.md (the verdict, its counts, before/after evidence pairs), and the takeaways body merge-back left as the starting draft. PRESERVE the existing body's `Closes #N` lines verbatim — the mirror's plan issues close when the user merges. Write the body to a scratch file, then:
 
      ```bash
-     gh pr edit "shippedd/implement/phase-<NN>-<slug>" --title "Phase <NN>-<slug>: <goal>" --body-file <scratch file>
+     gh pr edit "shippEdd/implement/phase-<NN>-<slug>" --title "Phase <NN>-<slug>: <goal>" --body-file <scratch file>
      ```
 
    - **No PR to edit** (merge-back left a `PR unavailable: …` receipt — no gh, no remote, or the push failed; or the PR was already hand-merged) — relay ONE line naming the situation and the hand-run command from merge-back's receipt; nothing blocks the ship.

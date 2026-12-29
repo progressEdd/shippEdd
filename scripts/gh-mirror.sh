@@ -21,6 +21,7 @@
 #   - milestones via gh api (no gh milestone command exists); labels via
 #     list-then-create, never --force (a configured user label is never
 #     restyled)
+#   - the label default is shippEdd (FPT-13, phase 13): adoption on an existing repo is a RENAME (scripts/port-to-shippEdd.sh), never create-and-relabel
 #   - bash + gh only (phase 07, todo 13): config reads are a flat-key bash
 #     reader (absent key = documented default; an unparseable config is a
 #     LOUD named receipt, never a silent mirror=off), and saved-JSON parses
@@ -44,7 +45,7 @@ shift 4 || true
 phase_dir="$root/$state/phases/$nn-$slug"
 context="$phase_dir/$nn-CONTEXT.md"
 floor=2.94.0
-work="$(mktemp -d -t shippedd-gh-mirror.XXXXXX)"
+work="$(mktemp -d -t shippEdd-gh-mirror.XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 misses=()
 
@@ -79,7 +80,7 @@ cfg_host="$(jstr host)";  [ -n "$cfg_host" ] || cfg_host=github.com
 cfg_account="$(jstr account)"
 cfg_repo="$(jstr repo)"
 label0="$(grep -o '"labels"[[:space:]]*:[[:space:]]*\[[^]]*\]' "$cfg" 2>/dev/null | grep -o '"[^"]*"' | sed -n '2p' | sed -e 's/^"//' -e 's/"$//' || true)"
-[ -n "$label0" ] || label0=shippedd
+[ -n "$label0" ] || label0=shippEdd
 cfg_token_env="$(jstr token_env)"
 
 gh_bin="$(command -v gh || true)"
@@ -327,7 +328,7 @@ cmd_capture() {
       "[$nn] plan "*) k="plan:$(printf '%s' "$t" | awk '{print $3}')"; [ -n "${NUM[$k]:-}" ] && continue ;;
       *) continue ;;
     esac
-    ghm issue close "$num" --comment "shippedd re-sync: no longer present in CONTEXT/plans (edited or superseded)" >/dev/null 2>&1 \
+    ghm issue close "$num" --comment "shippEdd re-sync: no longer present in CONTEXT/plans (edited or superseded)" >/dev/null 2>&1 \
       && closedr="$closedr #$num" || note "drift close failed: #$num $t"
   done < "$issues_tsv"
 
@@ -510,14 +511,14 @@ cmd_backfill() {
       NUM["plan:$pid"]="$n"
       st="$(ghm issue view "$n" --json state -q ".state | ascii_downcase" 2>/dev/null || true)"
       if [ "$st" = open ]; then
-        ghm issue close "$n" --comment "shippedd backfill: phase $nn already shipped${sha:+ (merged in ${sha:0:7})}" >/dev/null 2>&1 \
+        ghm issue close "$n" --comment "shippEdd backfill: phase $nn already shipped${sha:+ (merged in ${sha:0:7})}" >/dev/null 2>&1 \
           && closedcnt=$((closedcnt+1)) || note "close failed: $pid #$n"
       else already=$((already+1)); fi
     else
       n="$(create_issue "$key— $(short "$(sed -n 's/^\*\*Objective:\*\* //p' "$pf" | head -n1)")" "$work/bplan.md" --parent "${NUM[parent]}")"
       if [ -n "$n" ]; then
         NUM["plan:$pid"]="$n"; created="${created:+$created }plan $pid #$n"
-        ghm issue close "$n" --comment "shippedd backfill: phase $nn already shipped${sha:+ (merged in ${sha:0:7})}" >/dev/null 2>&1 \
+        ghm issue close "$n" --comment "shippEdd backfill: phase $nn already shipped${sha:+ (merged in ${sha:0:7})}" >/dev/null 2>&1 \
           && closedcnt=$((closedcnt+1)) || note "close failed: $pid #$n"
       fi
     fi

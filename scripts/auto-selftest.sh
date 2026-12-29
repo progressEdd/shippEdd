@@ -2,7 +2,7 @@
 # shippEdd cumulative selftest (AUTO-07 layer 1; DISP-06) — moved to the suite-root scripts/ home by phase 05.
 # simulation of the sequential auto loop: mirrors this repo's worktree layout
 # (orchestrator branch at the repo root, target branch in a sibling worktree,
-# per-target implement worktrees under $TMPDIR), copies this skill tree into the
+# per-target implement worktrees + the runs ledger inside a sandbox shippEdd/ tree), copies this skill tree into the
 # sandbox, and drives the REAL dispatch-plan.sh / watch-wave.sh /
 # merge-back.sh with scripted executors injected via SHIPPEDD_EXECUTOR_CMD.
 # Cases: (1) sequential-topology refusal, (2) happy-path watch + worktree
@@ -29,8 +29,9 @@
 # log, usage footer rendered from a JSONL log (todo 20).
 # Phase 08 adds (23) the tilde display law: a runs home under $HOME renders
 # ~/ in dispatch receipts (todo 16).
-# Phase 10 re-points the fixtures to the shippedd/implement/phase-… branch tree
-# (CCS-01, todo 25) — same cases and check count, new names; merge bubbles,
+# Phase 10 re-points the fixtures to the implement branch tree (CCS-01, todo 25 —
+# lowercase then; phase 13 below re-points them to capital-E) — same cases and check
+# count, new names; merge bubbles,
 # worktree paths, branch refs, and receipts follow the branch rename.
 # Phase 10 adds (24) the claude headless mapping: per-role --allowedTools
 # permission flags + --model passthrough, asserted via a fake claude binary
@@ -53,6 +54,39 @@
 # with the scan prompt pinned to it (P2/P6), the personas carry no model
 # comment while one Model-selection entry tells the saved-default story, and
 # the tier vocabulary is gone (HAR-10, todo 30/32).
+# Phase 13 re-points every fixture to capital-E shippEdd/… (FPT-07, decision 5 —
+# 10-FX1's lowercase split re-litigated) and flips case 26: the guard forbids the
+# lowercase and third spellings everywhere they can hide — refs, label defaults,
+# mktemp prefixes, comment prose — while capital-E shippEdd is the one spelling;
+# the GitHub label default becomes shippEdd (FPT-13, decision 9). Same cases, new names.
+# Phase 13 adds (29) the in-repo runs tree: absent config resolves home to the
+# detected worktree base's shippEdd/runs ledger and worktree-base to that folder
+# (FPT-03/11/12 — the flat tmp default is retired), the sandbox premise moves
+# from the flat tmp home into the tree (TR/H), ledger dirs and mirrors share the
+# tree but never a parent (FPT-05), a branch-mode repo lands the tree at its
+# root where one documented ignore entry keeps git status clean (FPT-10), and
+# runs.dir names the tree base (case 9 re-pointed); (30) DISP-02 hardened: the
+# ledger AND the tree base are refused inside the state dir — lexically (..)
+# and case-insensitively (FPT-04).
+# Phase 13 adds (31) the scan's label lifecycle: shippEdd/scan/<id> minted at
+# HEAD, never a worktree (the empty-master pattern rejected), bookkeeping at the
+# ledger root beside phase dirs, the label discarded once the map's artifacts land;
+# define's admission rule carries the phase-13 amendment (FPT-06).
+# Phase 13 adds (32) the port script on two scratch repos: the full port
+# (dry-run lists and changes nothing; a live-PID marker refuses, --force never
+# overrides it; a stale marker refuses without --force; refs renamed in place at
+# the same SHA, remote twins pushed/deleted, the live mirror moved and repaired,
+# the husk pruned, bookkeeping into <tree>/runs/, the tracked state dir git-mv'd
+# with its config pins rewritten, the GitHub label renamed; one receipt line per
+# move; a re-run is idempotent) and the forced two-step + --skip-remote +
+# --skip-state-dir shape (FPT-08/09/13). Case-insensitive filesystems themselves
+# remain unverified here (btrfs) — the two-step code path is what is pinned.
+# Phase 13 adds (28) the state-dir default: .shippEdd on a fresh repo, a legacy
+# .planning honored only when that is what exists, the $PLANNING_DIR env var and
+# the .pi/planning.json state_dir override untouched, and every skill's Step 0
+# telling the new chain (FPT-01/02, todo 31). The sandbox's own .planning fixtures
+# stay verbatim — they are the explicit legacy name now, so cases 1–27 exercise
+# the fallback read on every run.
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -94,6 +128,8 @@ git -C "$repo" commit -q -m "plans + vendored skill copy"
 git -C "$repo" worktree add -q "$tmp/prod-wt" -b prod    # target branch in a SIBLING worktree
 S="$repo/.agents/skills/shippEdd/implement/scripts"
 cd "$repo"
+TR="$tmp/shippEdd"   # the sandbox's on-disk shippEdd tree (FPT-03/05): the detected worktree base is $tmp (prod-wt's parent)
+H="$TR/runs"         # the ledger root (FPT-11) — every <NN>-<slug>/ dir, scan dir, and marker lives here
 
 # ---- scripted executor: reads the composed prompt on stdin, plays the role.
 cat > "$tmp/fake-executor.sh" <<'EOF'
@@ -166,7 +202,7 @@ fi
 
 echo "case 2 — worktree reuse across plans of one target"
 out="$(disp ok 09-02 prod)"; echo "$out"
-if printf '%s' "$out" | grep -qF 'reused prod worktree (branch shippedd/implement/phase-09-demo)'; then
+if printf '%s' "$out" | grep -qF 'reused prod worktree (branch shippEdd/implement/phase-09-demo)'; then
   ok "09-02 reuses the per-target prod worktree"
 else
   bad "expected worktree reuse, got: $out"
@@ -183,7 +219,7 @@ if [ "$wrc" -eq 2 ] && printf '%s' "$w" | grep -qF 'resolved 09-03: failed — s
 else
   bad "expected fail attempt 1/3 exit 2, rc=$wrc out=$w"
 fi
-fix="$TMPDIR/shippEdd/09-demo/09-03/fix-1.md"
+fix="$H/09-demo/09-03/fix-1.md"
 printf 'Diagnosis: injected synthetic first-attempt failure.\nFix: run the plan again; the failure is synthetic. Verify fake-09-03.txt lands on the branch and the SUMMARY writes.\n' > "$fix"
 out="$(disp fail-once 09-03 prod --force --fix-instructions "$fix")"; echo "$out"
 w="$(bash "$S/watch-wave.sh" .planning 09 demo 09-03 2>&1)"; wrc=$?
@@ -192,7 +228,7 @@ if [ "$wrc" -eq 0 ] && printf '%s' "$w" | grep -qF 'resolved 09-03: executed (SU
 else
   bad "expected executed on attempt 2, rc=$wrc out=$w"
 fi
-n="$(wc -l < "$TMPDIR/shippEdd/09-demo/09-03/attempts" | tr -d '[:space:]')"
+n="$(wc -l < "$H/09-demo/09-03/attempts" | tr -d '[:space:]')"
 [ "$n" -eq 2 ] && ok "attempt ledger shows 2 dispatches" || bad "attempts file has $n lines, expected 2"
 
 echo "case 4 — budget exhaustion: 3 attempts, 4th refused (AUTO-03)"
@@ -221,17 +257,17 @@ echo "case 5 — clean per-target merge-back + AUTO-01 branch delete + idempoten
 # restored before the phase-05 cases (below).
 printf '{\n  "disposition": "auto-merge"\n}\n' > "$repo/.planning/config.json"
 mb="$(bash "$S/merge-back.sh" .planning 09 demo prod 2>&1)"; mbrc=$?; echo "$mb"
-if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged shippedd/implement/phase-09-demo → prod' \
-   && printf '%s' "$mb" | grep -qF 'branch shippedd/implement/phase-09-demo deleted' \
-   && ! git rev-parse --verify -q refs/heads/shippedd/implement/phase-09-demo >/dev/null \
-   && [ ! -d "$tmp/shippedd/implement/phase-09-demo" ] \
-   && git -C "$tmp/prod-wt" log --merges --grep 'merge(shippedd/implement/phase-09-demo):' -1 --format=%H | grep -q .; then
+if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged shippEdd/implement/phase-09-demo → prod' \
+   && printf '%s' "$mb" | grep -qF 'branch shippEdd/implement/phase-09-demo deleted' \
+   && ! git rev-parse --verify -q refs/heads/shippEdd/implement/phase-09-demo >/dev/null \
+   && [ ! -d "$tmp/shippEdd/implement/phase-09-demo" ] \
+   && git -C "$tmp/prod-wt" log --merges --grep 'merge(shippEdd/implement/phase-09-demo):' -1 --format=%H | grep -q .; then
   ok "per-target merge lands, worktree removed, branch deleted from the target checkout — no HALT (AUTO-01)"
 else
   bad "merge-back prod failed: rc=$mbrc out=$mb"
 fi
 mb2="$(bash "$S/merge-back.sh" .planning 09 demo prod 2>&1)"; mb2rc=$?
-[ "$mb2rc" -eq 0 ] && printf '%s' "$mb2" | grep -qF 'landed shippedd/implement/phase-09-demo → prod (already merged — nothing to do)' \
+[ "$mb2rc" -eq 0 ] && printf '%s' "$mb2" | grep -qF 'landed shippEdd/implement/phase-09-demo → prod (already merged — nothing to do)' \
   && ok "re-run is idempotent and burns no attempt" || bad "re-run: rc=$mb2rc out=$mb2"
 
 echo "case 6 — DRIFT halt recovered within the merge budget (AUTO-04)"
@@ -240,35 +276,35 @@ out="$(FAKE_MODE=ok SHIPPEDD_EXECUTOR_CMD="$tmp/fake-executor.sh" \
 w="$(bash "$S/watch-wave.sh" .planning 12 drift 12-01 2>&1)"; wrc=$?
 [ "$wrc" -eq 0 ] && ok "watch resolves 12-01 executed (trunk target)" || bad "watch 12-01 rc=$wrc out=$w"
 git add -A .planning && git commit -q -m "chore(12-drift): gate-side summary commit keeps the trunk checkout clean"
-printf '%s\n' "$(git rev-parse prod)" > "$TMPDIR/shippEdd/12-drift/trunk/fork-base"   # corrupt: not the merge-base
+printf '%s\n' "$(git rev-parse prod)" > "$H/12-drift/trunk/fork-base"   # corrupt: not the merge-base
 mb="$(bash "$S/merge-back.sh" .planning 12 drift trunk 2>&1)"; mbrc=$?
-[ "$mbrc" -ne 0 ] && printf '%s' "$mb" | grep -qF 'DRIFT: shippedd/implement/phase-12-drift stranded' \
+[ "$mbrc" -ne 0 ] && printf '%s' "$mb" | grep -qF 'DRIFT: shippEdd/implement/phase-12-drift stranded' \
   && ok "corrupted fork base halts with the DRIFT handoff (attempt 1)" || bad "expected DRIFT, rc=$mbrc out=$mb"
-git merge-base shippedd/implement/phase-12-drift trunk > "$TMPDIR/shippEdd/12-drift/trunk/fork-base"  # the halt's own recovery
+git merge-base shippEdd/implement/phase-12-drift trunk > "$H/12-drift/trunk/fork-base"  # the halt's own recovery
 mb="$(bash "$S/merge-back.sh" .planning 12 drift trunk 2>&1)"; mbrc=$?; echo "$mb"
-[ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged shippedd/implement/phase-12-drift → trunk' \
+[ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged shippEdd/implement/phase-12-drift → trunk' \
   && ok "recovery re-record + retry merges cleanly (attempt 2 of 3)" || bad "expected clean merge, rc=$mbrc out=$mb"
-n="$(wc -l < "$TMPDIR/shippEdd/12-drift/trunk/merge-attempts" | tr -d '[:space:]')"
+n="$(wc -l < "$H/12-drift/trunk/merge-attempts" | tr -d '[:space:]')"
 [ "$n" -eq 2 ] && ok "merge ledger shows 2 attempts" || bad "merge-attempts has $n lines, expected 2"
 
 echo "case 7 — merge-budget refusal on a fresh generation (AUTO-04)"
 out="$(disp ok 09-06 prod)"; echo "$out"
 w="$(bash "$S/watch-wave.sh" .planning 09 demo 09-06 2>&1)"; wrc=$?
 [ "$wrc" -eq 0 ] && ok "watch resolves 09-06 executed (fresh prod generation)" || bad "watch 09-06 rc=$wrc out=$w"
-printf '%s\n' "$(git rev-parse trunk)" > "$TMPDIR/shippEdd/09-demo/prod/fork-base"   # not prod's merge-base
+printf '%s\n' "$(git rev-parse trunk)" > "$H/09-demo/prod/fork-base"   # not prod's merge-base
 for n in 1 2 3; do
   mb="$(bash "$S/merge-back.sh" .planning 09 demo prod 2>&1)"; rc=$?
-  [ "$rc" -ne 0 ] && printf '%s' "$mb" | grep -qF 'DRIFT: shippedd/implement/phase-09-demo stranded' \
+  [ "$rc" -ne 0 ] && printf '%s' "$mb" | grep -qF 'DRIFT: shippEdd/implement/phase-09-demo stranded' \
     && ok "drift attempt $n halts (budget $n/3)" || bad "drift attempt $n: rc=$rc out=$mb"
 done
 mb="$(bash "$S/merge-back.sh" .planning 09 demo prod 2>&1)"; rc=$?
-[ "$rc" -ne 0 ] && printf '%s' "$mb" | grep -qF 'BUDGET: merge of shippedd/implement/phase-09-demo at 3 attempts (2 retries) — refusing' \
+[ "$rc" -ne 0 ] && printf '%s' "$mb" | grep -qF 'BUDGET: merge of shippEdd/implement/phase-09-demo at 3 attempts (2 retries) — refusing' \
   && ok "the 4th merge attempt is mechanically refused" || bad "expected merge BUDGET refusal, got: $mb"
 
 rm -f "$repo/.planning/config.json"   # deviation (05-05-D0): restore the pr default for the phase-05 cases
 
 echo "case 8 — dispatcher migration: shared dispatch, nothing under .planning/ (DISP-01/02)"
-H="$TMPDIR/shippEdd"                                   # the sandbox runs home (absent config → tmp)
+# H (the sandbox ledger root, <tree>/runs) is defined at the top with TR — the in-repo tree premise (FPT-03/11); case 29 pins the resolution
 mkdir -p "$H/09-demo"
 printf 'researcher prompt stub — flip your marker when done\n' > "$H/09-demo/09-research.prompt.md"
 cat > "$tmp/research-fake.sh" <<EOF
@@ -295,17 +331,17 @@ st="$(bash "$repo/.agents/skills/shippEdd/scripts/dispatch.sh" --status --state-
 printf '%s' "$st" | grep -qF '09-research' \
   && ok "--status lists the shared-dispatch run" || bad "--status missed 09-research (st=$st)"
 
-echo "case 9 — config placement: runs.dir relocates markers + worktrees"
+echo "case 9 — config placement: runs.dir names the tree base; markers relocate under <dir>/shippEdd/runs/"
 printf '{\n  "runs": { "dir": "wt-home" }\n}\n' > "$repo/.planning/config.json"
 out="$(disp ok 09-02 prod --force)"; echo "$out"    # re-dispatch a finished plan into the new home
 if printf '%s' "$out" | grep -qF 'dispatched 09-02' \
-   && [ -d "$repo/wt-home/09-demo/09-02" ]; then
-  ok "markers under wt-home/09-demo/ (config-driven home)"
+   && [ -d "$repo/wt-home/shippEdd/runs/09-demo/09-02" ]; then
+  ok "markers under wt-home/shippEdd/runs/09-demo/ (runs.dir names the tree base — FPT-12; snappEdd's shape, zero config change)"
 else
   bad "config placement wrong: out=$out"
 fi
-if [ -d "$repo/wt-home/shippedd/implement/phase-09-demo" ] \
-   || git worktree list --porcelain | grep -q "refs/heads/shippedd/implement/phase-09-demo"; then
+if [ -d "$repo/wt-home/shippEdd/implement/phase-09-demo" ] \
+   || git worktree list --porcelain | grep -q "refs/heads/shippEdd/implement/phase-09-demo"; then
   ok "the implement branch's worktree is placed per config (or reused at its existing checkout)"
 else
   bad "no worktree found for the prod implement branch under either base"
@@ -341,7 +377,7 @@ b_out="$(cd "$repo2" && FAKE_MODE=ok SHIPPEDD_EXECUTOR_CMD="$tmp/fake-executor.s
   bash "$S2/dispatch-plan.sh" 10-01 .planning/phases/10-demo/10-01-PLAN.md main)"
 echo "$b_out"
 if printf '%s' "$b_out" | grep -qF "worktree $repo2 (main checkout, branch mode)" \
-   && [ "$(git -C "$repo2" branch --show-current)" = "shippedd/implement/phase-10-demo" ]; then
+   && [ "$(git -C "$repo2" branch --show-current)" = "shippEdd/implement/phase-10-demo" ]; then
   ok "branch mode: main checkout switched onto the implement branch, no worktree created"
 else
   bad "branch dispatch wrong: out=$b_out current=$(git -C "$repo2" branch --show-current)"
@@ -349,10 +385,10 @@ fi
 w="$(cd "$repo2" && bash "$S2/watch-wave.sh" .planning 10 demo 10-01 2>&1)"; wrc=$?
 [ "$wrc" -eq 0 ] && ok "watch resolves 10-01 in branch mode" || bad "watch 10-01 rc=$wrc out=$w"
 mb="$(cd "$repo2" && bash "$S2/merge-back.sh" .planning 10 demo main 2>&1)"; mbrc=$?; echo "$mb"
-if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged shippedd/implement/phase-10-demo → main' \
+if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged shippEdd/implement/phase-10-demo → main' \
    && [ "$(git -C "$repo2" branch --show-current)" = main ] \
-   && ! git -C "$repo2" rev-parse --verify -q refs/heads/shippedd/implement/phase-10-demo >/dev/null \
-   && git -C "$repo2" log main --merges --grep 'merge(shippedd/implement/phase-10-demo):' -1 --format=%H | grep -q .; then
+   && ! git -C "$repo2" rev-parse --verify -q refs/heads/shippEdd/implement/phase-10-demo >/dev/null \
+   && git -C "$repo2" log main --merges --grep 'merge(shippEdd/implement/phase-10-demo):' -1 --format=%H | grep -q .; then
   ok "branch-mode merge-back: checkout back on main, implement branch deleted, merge landed"
 else
   bad "branch merge-back failed: rc=$mbrc out=$mb cur=$(git -C "$repo2" branch --show-current)"
@@ -362,20 +398,20 @@ echo "case 11 — PR receipt fallback: no remote, the run never fails (DISP-05)"
 # deviation (05-05-D1): case 7's strand survives (merge budget exhausted, fork
 # base corrupted by the DRIFT drill); the PR-fallback case presumes a fresh
 # generation — remove the synthetic strand so the dispatch below forks anew.
-git worktree remove "$tmp/shippedd/implement/phase-09-demo"
-git branch -D shippedd/implement/phase-09-demo
+git worktree remove "$tmp/shippEdd/implement/phase-09-demo"
+git branch -D shippEdd/implement/phase-09-demo
 out="$(disp ok 09-07 prod)"; echo "$out"
 w="$(bash "$S/watch-wave.sh" .planning 09 demo 09-07 2>&1)"; wrc=$?
 [ "$wrc" -eq 0 ] && ok "watch resolves 09-07 executed" || bad "watch 09-07 rc=$wrc out=$w"
 # deviation (05-05-D2): case 5 legitimately landed a merge(09-demo/prod) commit
 # on prod — assert "this run merges nothing NEW", not "prod never merged".
-m0="$(git log prod --merges --grep 'merge(shippedd/implement/phase-09-demo):' --format=%H | wc -l)"
+m0="$(git log prod --merges --grep 'merge(shippEdd/implement/phase-09-demo):' --format=%H | wc -l)"
 mb="$(bash "$S/merge-back.sh" .planning 09 demo prod 2>&1)"; mbrc=$?
-m1="$(git log prod --merges --grep 'merge(shippedd/implement/phase-09-demo):' --format=%H | wc -l)"
+m1="$(git log prod --merges --grep 'merge(shippEdd/implement/phase-09-demo):' --format=%H | wc -l)"
 if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'PR unavailable:' \
-   && printf '%s' "$mb" | grep -qF 'branch shippedd/implement/phase-09-demo stays' \
+   && printf '%s' "$mb" | grep -qF 'branch shippEdd/implement/phase-09-demo stays' \
    && printf '%s' "$mb" | grep -qF '"disposition": "auto-merge"' \
-   && git rev-parse --verify -q refs/heads/shippedd/implement/phase-09-demo >/dev/null \
+   && git rev-parse --verify -q refs/heads/shippEdd/implement/phase-09-demo >/dev/null \
    && [ "$m1" -eq "$m0" ]; then
   ok "receipt fallback: exit 0, branch stays, nothing merged, options named"
 else
@@ -396,15 +432,15 @@ esac
 EOF
 chmod +x "$tmp/bin/gh"
 : > "$tmp/gh-calls"
-m0="$(git log prod --merges --grep 'merge(shippedd/implement/phase-09-demo):' --format=%H | wc -l)"   # deviation (05-05-D2): no NEW merge, see case 11
+m0="$(git log prod --merges --grep 'merge(shippEdd/implement/phase-09-demo):' --format=%H | wc -l)"   # deviation (05-05-D2): no NEW merge, see case 11
 mb="$(PATH="$tmp/bin:$PATH" GH_CALLS="$tmp/gh-calls" bash "$S/merge-back.sh" .planning 09 demo prod 2>&1)"; mbrc=$?
-m1="$(git log prod --merges --grep 'merge(shippedd/implement/phase-09-demo):' --format=%H | wc -l)"
+m1="$(git log prod --merges --grep 'merge(shippEdd/implement/phase-09-demo):' --format=%H | wc -l)"
 if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'PR https://github.com/example/shippEdd/pull/1' \
    && printf '%s' "$mb" | grep -qF 'branch kept (PR head)' \
-   && grep -qF 'pr create --base prod --head shippedd/implement/phase-09-demo' "$tmp/gh-calls" \
-   && git --git-dir="$tmp/remote.git" rev-parse --verify -q refs/heads/shippedd/implement/phase-09-demo >/dev/null \
-   && git rev-parse --verify -q refs/heads/shippedd/implement/phase-09-demo >/dev/null \
-   && ! git worktree list --porcelain | grep -q "refs/heads/shippedd/implement/phase-09-demo" \
+   && grep -qF 'pr create --base prod --head shippEdd/implement/phase-09-demo' "$tmp/gh-calls" \
+   && git --git-dir="$tmp/remote.git" rev-parse --verify -q refs/heads/shippEdd/implement/phase-09-demo >/dev/null \
+   && git rev-parse --verify -q refs/heads/shippEdd/implement/phase-09-demo >/dev/null \
+   && ! git worktree list --porcelain | grep -q "refs/heads/shippEdd/implement/phase-09-demo" \
    && [ "$m1" -eq "$m0" ]; then
   ok "PR flow: branch pushed to remote, PR created, worktree removed, branch kept, no local merge"
 else
@@ -446,7 +482,7 @@ Prove the capture sweep offline.
 | # | Question | Decision | Why |
 |---|-----------|----------|-----|
 | 1 | Mirror on? | yes | fixture |
-| 2 | Label? | shippedd | fixture |
+| 2 | Label? | shippEdd | fixture |
 
 ## Constraints
 
@@ -511,8 +547,9 @@ if [ "$1" = api ]; then
   exit 0
 fi
 case "$1 $2" in
-  "label list")   [ -f "$S/label" ] && echo shippedd || : ;;
-  "label create") : > "$S/label" ;;
+  "label list")   [ -f "$S/label" ] && cat "$S/label" || : ;;
+  "label create") printf '%s\n' "$3" > "$S/label" ;;
+  "label edit")   printf '%s\n' "$3" > "$S/label-edited-from"; shift 3; printf '%s\n' "${2:-}" > "$S/label"; exit 0 ;;
   "issue list")
     # the helper fetches with --jq '.[] | "\(.number)\t\(.title)"' — emit that TSV directly
     for f in "$S"/issue-*; do [ -f "$f" ] || continue; printf '%s\t%s\n' "${f##*issue-}" "$(head -n1 "$f")"; done ;;
@@ -570,7 +607,7 @@ grep -qF '**GitHub parent:** #41' "$repo/.planning/phases/11-mir/11-CONTEXT.md" 
   && grep -qF 'issue: "#44"' "$repo/.planning/phases/11-mir/11-01-PLAN.md" \
   && ok "caches written back (parent line, Issue column, plan frontmatter)" || bad "cache write-back missing"
 grep -qF 'api repos/o/r/milestones -f title=Phase 11: mir' "$tmp/gh-calls" \
-  && grep -qF 'label create shippedd' "$tmp/gh-calls" \
+  && grep -qF 'label create shippEdd' "$tmp/gh-calls" \
   && ok "milestone via gh api + label list-then-create" || bad "label/milestone calls wrong"
 : > "$tmp/gh-calls"
 out="$(fake .planning 11 mir capture 2>&1)"
@@ -596,12 +633,12 @@ out="$(fake .planning 11 mir close-plan prod 2>&1)"; rc=$?
 # merge-back integration: capture 09-demo's plan issues, then a real merge-back PR must carry the keywords
 printf '{\n  "github": {"mirror": true, "repo": "o/r"}\n}\n' > "$repo/.planning/config.json"
 fake .planning 09 demo capture >/dev/null 2>&1      # parent #45 + plan issues #46..#52
-git worktree remove "$tmp/shippedd/implement/phase-09-demo" 2>/dev/null || true
-git branch -D shippedd/implement/phase-09-demo 2>/dev/null || true
+git worktree remove "$tmp/shippEdd/implement/phase-09-demo" 2>/dev/null || true
+git branch -D shippEdd/implement/phase-09-demo 2>/dev/null || true
 # deviation (06-05): case 12's push left the old generation's tip on the bare
 # remote — the re-forked branch would push non-fast-forward and hit the PR
 # fallback instead of pr create. Drop the stale remote ref first.
-git --git-dir="$tmp/remote.git" update-ref -d refs/heads/shippedd/implement/phase-09-demo 2>/dev/null || true
+git --git-dir="$tmp/remote.git" update-ref -d refs/heads/shippEdd/implement/phase-09-demo 2>/dev/null || true
 out="$(disp ok 09-07 prod --force)"; echo "$out"
 w="$(bash "$S/watch-wave.sh" .planning 09 demo 09-07 2>&1)"; wrc=$?
 [ "$wrc" = 0 ] && ok "09-07 re-executed (fresh prod generation)" || bad "watch 09-07 rc=$wrc"
@@ -616,8 +653,8 @@ grep -qF '## Takeaways (from the phase' "$tmp/fakegh/last-pr-body" \
   && grep -qF -- '- fake-09-07.txt lands on the implement branch' "$tmp/fakegh/last-pr-body" \
   && ok "PR body carries the mechanical takeaways dump (todo 17, decision 10)" \
   || bad "takeaways missing from PR body: $(cat "$tmp/fakegh/last-pr-body" 2>/dev/null)"
-git worktree remove "$tmp/shippedd/implement/phase-09-demo" 2>/dev/null || true
-git branch -D shippedd/implement/phase-09-demo 2>/dev/null || true
+git worktree remove "$tmp/shippEdd/implement/phase-09-demo" 2>/dev/null || true
+git branch -D shippEdd/implement/phase-09-demo 2>/dev/null || true
 
 echo "case 17 — ship sweep: verdict comment, sub closes, milestone close (MIR-07)"
 : > "$tmp/gh-calls"
@@ -631,7 +668,7 @@ rm -f "$repo/.planning/config.json" "$repo/.planning/phases/11-mir/11-CONTEXT.md
 ok "mirror fixtures restored (absent config = defaults)"
 
 echo "case 18 — jq-free mirror config law: defaults, labels[0], loud corrupt config (todo 13)"
-printf '{\n  "github": {"mirror": true, "repo": "o/r", "labels": ["beta", "shippedd"]}\n}\n' > "$repo/.planning/config.json"
+printf '{\n  "github": {"mirror": true, "repo": "o/r", "labels": ["beta", "shippEdd"]}\n}\n' > "$repo/.planning/config.json"
 : > "$tmp/gh-calls"
 out="$(fake .planning 11 mir capture 2>&1)"; rc=$?
 [ "$rc" = 0 ] && grep -qF 'label create beta' "$tmp/gh-calls" \
@@ -681,7 +718,7 @@ if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF 'REFUSED: phase 13-mix is mi
 else
   bad "expected mixed-target REFUSED, got: rc=$rc out=$out"
 fi
-[ -d "$TMPDIR/shippEdd/13-mix/13-01" ] && bad "refusal must create no run state" \
+[ -d "$H/13-mix/13-01" ] && bad "refusal must create no run state" \
   || ok "no run dir, no attempt burned by the refusal"
 
 echo "case 21 — harness key: absent=pi, JSON-mode spawn, loud refusals (todo 21)"
@@ -838,41 +875,55 @@ else
 fi
 rm -f "$H/25-demo/25-clean.running" "$H/25-demo/25-demo.failed" "$H/25-demo/25-clean.failed"
 
-echo "case 26 — branch-tree casing drift guard: no non-canonical shipp[E]dd/… or shipped[E]dd/… branch ref in any suite *.sh/*.md (10-FX1, todo 28)"
-fx1_pat='shipp[E]dd/[^/]*/phase-|shipped[E]dd/'
-fx1_hits="$(grep -rnE "$fx1_pat" "$skill_src" --include='*.sh' --include='*.md' || true)"
-if [ -z "$fx1_hits" ]; then
-  ok "suite source carries zero non-canonical branch-tree spellings (lowercase shippedd/ is the invariant)"
+echo "case 26 — spelling drift guard: zero lowercase or third-spelling suite-namespace tokens in any suite *.sh/*.md; capital-E shippEdd is the one spelling (FPT-07 — flips 10-FX1's lowercase canon)"
+# The two alternatives are split ('shippe''d[d]' / 'shipped''[E]dd') so this file's
+# own text never matches the sweep — runtime joins them. Bare on purpose (no slash):
+# the label default, mktemp prefixes, and close-comment prose are swept too.
+fpt_pat='shippe''d[d]|shipped''[E]dd'
+fpt_hits="$(grep -rnE "$fpt_pat" "$skill_src" --include='*.sh' --include='*.md' || true)"
+if [ -z "$fpt_hits" ]; then
+  ok "suite source carries zero lowercase or third-spelling namespace tokens — capital-E shippEdd is the one spelling"
 else
-  bad "non-canonical branch-tree refs: $fx1_hits"
+  bad "non-canonical namespace tokens: $fpt_hits"
 fi
 mkdir -p "$tmp/fx1-guard"
-# the seed tokens are split ('shipp''Edd') so this file's own text never
-# matches the guard's sweep — runtime joins them; flag.md still carries
-# the literal non-canonical spellings the must-flag control counts
+# the seeds are split at runtime ('ship''pedd' / 'ship''pedEdd') so this file never
+# carries the literal misspellings; flag.md still carries them — the must-flag control
 printf '%s\n' \
-  'git branch shipp''Edd/research/phase-99-guard HEAD' \
-  'git branch -D shipp''Edd/implement/phase-99-guard' \
-  'the admission note: shipped''Edd/implement/phase-99-guard in implement' \
-  'run worktrees under shipp''Edd/<kind>/phase-99-guard mirror the branch path' > "$tmp/fx1-guard/flag.md"
-n="$(grep -cE "$fx1_pat" "$tmp/fx1-guard/flag.md" || true)"
-if [ "$n" -eq 4 ]; then
-  ok "guard matches every non-canonical form: capital-E research/implement refs, the third spelling, the <kind> placeholder (future sibling kinds ride the same shape)"
+  'git branch ship''pedd/research/phase-99-guard HEAD' \
+  'git branch -D ship''pedd/implement/phase-99-guard' \
+  'git branch ship''pedd/scan/codebase-scan99 HEAD' \
+  'the third spelling: ship''pedEdd/implement/phase-99-guard in implement' \
+  'label0=ship''pedd; mktemp -d -t ship''pedd-gh-mirror.XXXXXX; ship''pedd backfill:' > "$tmp/fx1-guard/flag.md"
+n="$(grep -cE "$fpt_pat" "$tmp/fx1-guard/flag.md" || true)"
+if [ "$n" -eq 5 ]; then
+  ok "guard matches every misspelling: lowercase research/implement/scan refs, the third spelling, and the non-slash tokens (label default, mktemp prefix, comment prose)"
 else
-  bad "guard matched $n of the 4 seeded non-canonical refs"
+  bad "guard matched $n of the 5 seeded misspellings"
 fi
 printf '%s\n' \
   'bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --role scan' \
   'S="$repo/.agents/skills/shippEdd/implement/scripts"' \
-  'git merge-base shippedd/implement/phase-12-drift trunk > "$TMPDIR/shippEdd/12-drift/trunk/fork-base"' \
-  'the shippEdd workflow runs the shippEdd selftest; repo https://github.com/progressEdd/shippEdd.git' > "$tmp/fx1-guard/keep.md"
-k="$(grep -cE "$fx1_pat" "$tmp/fx1-guard/keep.md" || true)"
+  'git merge-base shippEdd/implement/phase-12-drift trunk > "$H/12-drift/trunk/fork-base"' \
+  'git branch shippEdd/scan/codebase-scan HEAD; label0=shippEdd; mktemp -d -t shippEdd-gh-mirror.XXXXXX' \
+  'the shippEdd workflow runs the shippEdd selftest; repo https://github.com/progressEdd/shippEdd.git; the work shipped' \
+  'FAKE_MODE=ok SHIPPEDD_EXECUTOR_CMD="$tmp/fake-executor.sh"' > "$tmp/fx1-guard/keep.md"
+k="$(grep -cE "$fpt_pat" "$tmp/fx1-guard/keep.md" || true)"
 if [ "$k" -eq 0 ]; then
-  ok "guard exempts the must-keep forms: install paths, runs-home paths, product-name prose, and GitHub URLs"
+  ok "guard exempts the must-keep forms: install paths, canonical refs and the scan label, runs-home paths, product-name prose, GitHub URLs, plain English 'shipped', and the uppercase env vars"
 else
-  bad "guard flagged a must-keep line: $(grep -nE "$fx1_pat" "$tmp/fx1-guard/keep.md" || true)"
+  bad "guard flagged a must-keep line: $(grep -nE "$fpt_pat" "$tmp/fx1-guard/keep.md" || true)"
 fi
 rm -rf "$tmp/fx1-guard"
+if grep -qF 'label0=shippEdd' "$skill_src/scripts/gh-mirror.sh" \
+   && grep -qF '`["shippEdd"]`' "$skill_src/bootstrap/SKILL.md" \
+   && grep -qF '`["shippEdd"]`' "$skill_src/bootstrap/README.md" \
+   && grep -qF '`["shippEdd"]`' "$skill_src/bootstrap/templates/README.md" \
+   && ! grep -rqF '["ship''pedd"]' "$skill_src" --include='*.md' --include='*.sh'; then
+  ok "the GitHub label default is shippEdd everywhere — gh-mirror's label0 and all three config docs (FPT-13); adoption is a rename, never create-and-relabel"
+else
+  bad "GitHub label default not swept"
+fi
 
 echo "case 27 — harness-instructions drift guard: per-harness files extracted, canonical persona paths, one shared completion contract, unpinned personas (HAR-10, todo 30/32)"
 h12h="$skill_src/bootstrap/templates/harness"
@@ -948,6 +999,292 @@ if grep -qF "harness's saved default" "$skill_src/bootstrap/SKILL.md" \
   ok "every dispatch surface tells the saved-default story; the tier vocabulary is gone (HAR-11)"
 else
   bad "saved-default story incomplete or tier vocabulary remains"
+fi
+
+echo "case 28 — state-dir default: .shippEdd on a fresh repo, legacy .planning honored when that is what exists, overrides untouched (FPT-01/02)"
+sd="$tmp/sd-repo"; git init -q "$sd"
+SD="$skill_src/scripts/state-dir.sh"
+r="$(cd "$sd" && bash "$SD")"
+[ "$r" = .shippEdd ] && ok "fresh repo (neither folder exists): the default is .shippEdd" || bad "fresh default=$r (want .shippEdd)"
+mkdir -p "$sd/.planning"; r="$(cd "$sd" && bash "$SD")"
+[ "$r" = .planning ] && ok "legacy .planning alone: honored by the fallback read — the default-reliant live repos keep working un-migrated" || bad "legacy fallback=$r"
+mkdir -p "$sd/.shippEdd"; r="$(cd "$sd" && bash "$SD")"
+[ "$r" = .shippEdd ] && ok "both present: .shippEdd wins (resolved first, silently)" || bad "both=$r"
+mkdir -p "$sd/.pi"; printf '{\n  "state_dir": "custom-dir"\n}\n' > "$sd/.pi/planning.json"; r="$(cd "$sd" && bash "$SD")"
+[ "$r" = custom-dir ] && ok "state_dir in .pi/planning.json still wins over both defaults — the file keeps its name (FPT-02)" || bad "override=$r"
+r="$(cd "$sd" && PLANNING_DIR=env-dir bash "$SD")"
+[ "$r" = env-dir ] && ok "\$PLANNING_DIR still wins every default — precedence unchanged" || bad "env=$r"
+chain='`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`'
+if [ "$(grep -lF "$chain" "$skill_src"/*/SKILL.md | wc -l)" -eq 6 ] \
+   && ! grep -qF '→ `.planning`)' "$skill_src"/*/SKILL.md "$skill_src/scripts/state-dir.sh"; then
+  ok "every skill's Step 0 and the resolver tell the .shippEdd story; the old default chain is gone"
+else
+  bad "Step-0 default chain not swept across the six skills"
+fi
+
+echo "case 29 — the in-repo runs tree: home is <tree>/runs, mirrors nest inside the tree, ledger and mirror never share a parent, the tree is ignore-coverable (FPT-03/05/10/11/12)"
+R="$repo/.agents/skills/shippEdd/scripts/runs-dir.sh"
+h29="$(cd "$repo" && bash "$R" home)"; b29="$(cd "$repo" && bash "$R" worktree-base)"
+if [ "$h29" = "$TR/runs" ] && [ "$b29" = "$tmp" ]; then
+  ok "absent config, worktrees mode: home = <tree base>/shippEdd/runs, worktree-base = the detected worktrees folder — the flat tmp default is retired (FPT-03/11/12)"
+else
+  bad "default placement wrong: home=$h29 base=$b29 (want $TR/runs, $tmp)"
+fi
+out="$(disp ok 09-05 prod)"; echo "$out"
+w="$(bash "$S/watch-wave.sh" .planning 09 demo 09-05 2>&1)"; wrc=$?
+ledger29="$H/09-demo/09-05/09-05.done"; mirror29="$TR/implement/phase-09-demo"
+if [ "$wrc" -eq 0 ] && [ -f "$ledger29" ] && [ -d "$mirror29" ] \
+   && git worktree list --porcelain | grep -qF "worktree $mirror29" \
+   && [ ! -e "$TR/09-demo" ] && [ ! -e "$TR/09-05" ]; then
+  ok "after a dispatch: the plan's ledger sits at <tree>/runs/<NN>-<slug>/<id>/ and the mirror at <tree>/implement/phase-<NN>-<slug>/ — one tree, two namespaces, no phase dir at the tree root (FPT-05)"
+else
+  bad "placement wrong: rc=$wrc ledger=$ledger29 mirror=$mirror29 out=$out"
+fi
+if [ "$(basename "$TR")" = shippEdd ] && [ "$(basename "$H")" = runs ] && [ "$(dirname "$H")" = "$TR" ] \
+   && [ "$(dirname "$mirror29")" = "$TR/implement" ] && [ "$(dirname "$ledger29")" != "$(dirname "$mirror29")" ]; then
+  ok "the ledger root is the tree's dedicated runs/ subdir, never the tree root — phase dirs never sit beside run-kind namespaces (FPT-11)"
+else
+  bad "tree shape wrong: TR=$TR H=$H mirror=$mirror29"
+fi
+h29b="$(cd "$repo2" && bash "$repo2/.agents/skills/shippEdd/scripts/runs-dir.sh" home)"; b29b="$(cd "$repo2" && bash "$repo2/.agents/skills/shippEdd/scripts/runs-dir.sh" worktree-base)"
+if [ "$h29b" = "$repo2/shippEdd/runs" ] && [ "$b29b" = "$repo2" ]; then
+  ok "branch-mode repo (no linked worktrees, no runs.dir): the tree lands at the repo root — home = <repo>/shippEdd/runs, worktree-base = the repo root (FPT-03, decision 4)"
+else
+  bad "branch-mode placement wrong: home=$h29b base=$b29b"
+fi
+if [ -f "$repo2/shippEdd/runs/10-demo/10-01/10-01.done" ] && git -C "$repo2" status --porcelain | grep -qx '?? shippEdd/'; then
+  ok "branch-mode bookkeeping landed inside the repo-root tree (case 10's run), and the un-ignored tree shows as exactly one untracked entry — the documented entry covers it"
+else
+  bad "branch-mode ledger/status wrong: $(git -C "$repo2" status --porcelain)"
+fi
+printf 'shippEdd/\n' >> "$repo2/.gitignore"
+if ! git -C "$repo2" status --porcelain | grep -q 'shippEdd/'; then
+  ok "with the wizard-seeded .gitignore entry (shippEdd/) the advisory tree never dirties git status (FPT-10) — and case 10's merge-back already tolerated it un-ignored"
+else
+  bad "tree still visible in status after the ignore entry"
+fi
+
+echo "case 30 — DISP-02 hardened: the ledger AND the tree base are refused inside the state dir — lexically (..) and case-insensitively (FPT-04)"
+for cfg30 in '.planning' '.PLANNING' "$repo/.planning/scratch/.."; do
+  printf '{\n  "runs": { "dir": "%s" }\n}\n' "$cfg30" > "$repo/.planning/config.json"
+  out30="$(cd "$repo" && bash "$R" home 2>&1)"; rc30=$?
+  if [ "$rc30" -ne 0 ] && printf '%s' "$out30" | grep -qF "resolves inside the state dir '.planning'" && printf '%s' "$out30" | grep -qF '(DISP-02)'; then
+    ok "runs.dir '$cfg30' refused — nothing per-run may live under the state dir"
+  else
+    bad "guard missed runs.dir='$cfg30': rc=$rc30 out=$out30"
+  fi
+done
+# deviation (13-03-D1): the plan pinned '.shippEdd' inside the loop above, but the
+# sandbox's state dir is the legacy .planning (13-01's pin — cases 1–27 exercise the
+# fallback read), where a .shippEdd tree base is a dot-differing SIBLING, not under
+# the state dir, so the refusal cannot fire there. Pinned in a scratch repo whose
+# state dir IS .shippEdd (the 13-01 default) — the guard and its message are unchanged:
+sd30="$tmp/sd30-repo"; git init -q "$sd30"; mkdir -p "$sd30/.shippEdd"
+printf '{\n  "runs": { "dir": ".shippEdd" }\n}\n' > "$sd30/.shippEdd/config.json"
+out30="$(cd "$sd30" && bash "$repo/.agents/skills/shippEdd/scripts/runs-dir.sh" home 2>&1)"; rc30=$?
+if [ "$rc30" -ne 0 ] && printf '%s' "$out30" | grep -qF "resolves inside the state dir '.shippEdd'" && printf '%s' "$out30" | grep -qF '(DISP-02)'; then
+  ok "runs.dir '.shippEdd' refused in a .shippEdd-state repo — the 13-01 default spelling cannot host the tree either"
+else
+  bad "guard missed runs.dir='.shippEdd' (state .shippEdd): rc=$rc30 out=$out30"
+fi
+out30="$(cd "$repo" && bash "$R" worktree-base 2>&1)"; rc30=$?
+if [ "$rc30" -ne 0 ] && printf '%s' "$out30" | grep -qF 'resolves inside the state dir'; then
+  ok "every query refuses while any per-run location sits under the state dir — worktree-base included (the missing guard FPT-04 named)"
+else
+  bad "worktree-base query did not refuse: rc=$rc30 out=$out30"
+fi
+rm -f "$repo/.planning/config.json"
+
+echo "case 31 — the codebase scan joins the convention: bookkeeping at the ledger root, a branch LABEL minted at HEAD and discarded with the map, never a worktree (FPT-06)"
+if grep -qF 'git branch shippEdd/scan/codebase-scan HEAD' "$skill_src/define/SKILL.md" \
+   && grep -qF 'git branch -D shippEdd/scan/<id>' "$skill_src/define/SKILL.md" \
+   && grep -qF 'Run-kind admission (decision 8, amended phase 13 / FPT-06)' "$skill_src/define/SKILL.md" \
+   && grep -qF 'git branch shippEdd/scan/codebase-scan HEAD' "$skill_src/bootstrap/SKILL.md"; then
+  ok "define + bootstrap mint and discard the scan label; the admission rule carries the phase-13 amendment on the record"
+else
+  bad "scan-label prose missing from define/SKILL.md or bootstrap/SKILL.md"
+fi
+mkdir -p "$H/codebase-scan" "$repo/.planning/codebase"
+head31="$(git rev-parse HEAD)"
+wt31_before="$(git worktree list --porcelain | grep -c '^worktree ')"
+git branch shippEdd/scan/codebase-scan "$head31"
+printf 'scan prompt stub\n' > "$H/codebase-scan/codebase-scan.prompt.md"
+cat > "$tmp/scan-fake.sh" <<EOF
+#!/usr/bin/env bash
+cat >/dev/null
+for f in stack architecture conventions testing; do printf -- '**Mapped:** 2026-12-28\n\n# %s\n\nsynthetic remap.\n' "\$f" > ".planning/codebase/\$f.md"; done
+mv "$H/codebase-scan/codebase-scan.running" "$H/codebase-scan/codebase-scan.done"
+echo "## MAP COMPLETE"
+EOF
+chmod +x "$tmp/scan-fake.sh"
+run31="$(cd "$repo" && FAKE_MODE=ok SHIPPEDD_EXECUTOR_CMD="$tmp/scan-fake.sh" \
+  bash "$repo/.agents/skills/shippEdd/scripts/dispatch.sh" codebase-scan "$H/codebase-scan/codebase-scan.prompt.md" --state-dir "$H/codebase-scan" --role scan)"; echo "$run31"
+for _ in $(seq 1 50); do [ -f "$H/codebase-scan/codebase-scan.done" ] && break; sleep 0.1; done
+if [ -f "$H/codebase-scan/codebase-scan.done" ] && [ "$(basename "$(dirname "$H/codebase-scan")")" = runs ] \
+   && [ -d "$H/09-demo" ] && [ "$(dirname "$H/codebase-scan")" = "$(dirname "$H/09-demo")" ]; then
+  ok "scan bookkeeping lands at the ledger root — <tree>/runs/codebase-scan/, a sibling of the phase dirs, never inside one (FPT-11)"
+else
+  bad "scan bookkeeping misplaced: $run31"
+fi
+if [ "$(git rev-parse shippEdd/scan/codebase-scan)" = "$head31" ] \
+   && ! git worktree list --porcelain | grep -qF 'refs/heads/shippEdd/scan/'; then
+  ok "the label points at the dispatch HEAD and is never checked out — no scan worktree exists (the empty-master pattern is not used)"
+else
+  bad "scan label shape wrong"
+fi
+git branch -D shippEdd/scan/codebase-scan >/dev/null
+if [ -z "$(git branch --list 'shippEdd/scan/*')" ] && grep -qF '**Mapped:** 2026-12-28' "$repo/.planning/codebase/stack.md"; then
+  ok "once the map's artifacts land the label is discarded (-D safe: it carries no work); the map is the durable product"
+else
+  bad "label discard / map artifact wrong"
+fi
+if [ "$(git worktree list --porcelain | grep -c '^worktree ')" -eq "$wt31_before" ] \
+   && [ "$(cd "$repo" && bash "$R" mode)" = worktrees ]; then
+  ok "topology untouched: no scan worktree was created, so the sandbox still auto-detects worktrees mode from its own linked worktrees (the base-detection hazard cannot fire)"
+else
+  bad "a scan worktree flipped the topology"
+fi
+rm -rf "$repo/.planning/codebase"
+
+echo "case 32 — the port script: refs → remote twins → mirrors/tree → bookkeeping → state dir → label; dry-run, live-PID refusal, stale --force, idempotence, forced two-step, --skip-remote/--skip-state-dir (FPT-08/09/13)"
+P32="$repo/.agents/skills/shippEdd/scripts/port-to-shippEdd.sh"
+[ -x "$P32" ] && ok "port-to-shippEdd.sh ships executable in the shared scripts home (FPT-08)" || bad "port script missing or not executable: $P32"
+ns_old="ship""pedd"      # the legacy namespace, split so this file stays guard-clean (case 26)
+mkport() {  # mkport <dir> <with-mirror:1|0> — a scratch repo on the OLD footprint: lowercase refs, a bare remote with twins, a tracked .planning, a linked worktree
+  local d="$1" with_mirror="$2"
+  git init -q "$d"; git -C "$d" config user.email selftest@shippEdd.invalid; git -C "$d" config user.name "shippEdd selftest"
+  git -C "$d" checkout -q -b main
+  mkdir -p "$d/.planning/phases/01-port" "$d/02-worktrees"
+  printf -- '---\nwave: 1\ndepends_on: []\ntarget: main\n---\n' > "$d/.planning/phases/01-port/01-01-PLAN.md"
+  printf '# State\n' > "$d/.planning/STATE.md"; printf '# Roadmap\n' > "$d/.planning/ROADMAP.md"
+  printf '{\n  "github": {"mirror": true, "repo": "o/r", "labels": ["%s"]}\n}\n' "$ns_old" > "$d/.planning/config.json"
+  git -C "$d" add -A; git -C "$d" commit -q -m "legacy footprint"
+  git -C "$d" branch "$ns_old/implement/phase-01-port" main
+  git -C "$d" branch "$ns_old/research/phase-02-port" main
+  git -C "$d" worktree add -q "$d/02-worktrees/prod-wt" -b wt
+  if [ "$with_mirror" = 1 ]; then
+    git -C "$d" worktree add -q "$d/02-worktrees/$ns_old/implement/phase-01-port" "$ns_old/implement/phase-01-port"
+  else
+    mkdir -p "$d/02-worktrees/$ns_old/implement"      # the empty husk merge-back leaves behind
+  fi
+  git init -q --bare "$d-remote.git"; git -C "$d" remote add origin "$d-remote.git"
+  git -C "$d" push -q origin "refs/heads/$ns_old/implement/phase-01-port" "refs/heads/$ns_old/research/phase-02-port"
+}
+# --- scratch A: the full port ---------------------------------------------------------------------
+A="$tmp/port-a"; mkport "$A" 1
+mkdir -p "$A/.pi"; printf '{\n  "state_dir": ".planning"\n}\n' > "$A/.pi/planning.json"; git -C "$A" add .pi/planning.json; git -C "$A" commit -q -m "pin"
+oldA="$TMPDIR/shippEdd"; mkdir -p "$oldA/01-port/01-01" "$oldA/codebase-scan"      # A has no runs.dir → the retired flat tmp default is its legacy home
+printf 'x\n' > "$oldA/01-port/01-01/01-01.done"; printf 'x\n' > "$oldA/codebase-scan/codebase-scan.done"
+shaA="$(git -C "$A" rev-parse "$ns_old/implement/phase-01-port")"
+mkdir -p "$tmp/fakegh-port"; printf '%s\n' "$ns_old" > "$tmp/fakegh-port/label"; : > "$tmp/gh-calls-port"
+portA() { (cd "$A" && PATH="$tmp/bin-fake:$PATH" FAKEGH="$tmp/fakegh-port" GH_CALLS="$tmp/gh-calls-port" bash "$P32" "$@" 2>&1); }
+dryA="$(portA --dry-run)"; rcA=$?
+if [ "$rcA" -eq 0 ] && printf '%s\n' "$dryA" | grep -qF "would: git branch -m $ns_old/implement/phase-01-port → shippEdd/implement/phase-01-port" \
+   && printf '%s\n' "$dryA" | grep -qF 'would: git mv .planning .shippEdd' \
+   && printf '%s\n' "$dryA" | grep -qF "would: gh label edit $ns_old --name shippEdd -R o/r" \
+   && [ -d "$A/.planning" ] && git -C "$A" rev-parse --verify -q "refs/heads/$ns_old/implement/phase-01-port" >/dev/null; then
+  ok "--dry-run lists every planned move (refs, state dir, label) and changes nothing"
+else
+  bad "dry-run wrong: rc=$rcA out=$dryA"
+fi
+mkdir -p "$oldA/01-port"; printf '%s\n' "$$" > "$oldA/01-port/01-verify.running"   # this selftest's own PID — alive
+outA="$(portA)"; rcA=$?; outF="$(portA --force)"; rcF=$?
+if [ "$rcA" -eq 1 ] && [ "$rcF" -eq 1 ] && printf '%s\n' "$outA" | grep -qF "REFUSED: run '01-verify' is live (PID $$" \
+   && printf '%s\n' "$outF" | grep -qF "REFUSED: run '01-verify' is live" && printf '%s\n' "$outA" | grep -qF 'watch-run.sh'; then
+  ok "a live run marker refuses the port — naming the run, its PID, and the watch command — and --force does not override it"
+else
+  bad "live guard wrong: rc=$rcA/$rcF out=$outA force=$outF"
+fi
+printf '999999999\n' > "$oldA/01-port/01-verify.running"                                 # dead PID
+outA="$(portA)"; rcA=$?
+if [ "$rcA" -eq 1 ] && printf '%s\n' "$outA" | grep -qF 'stale .running marker(s)' && printf '%s\n' "$outA" | grep -qF -- '--force'; then
+  ok "a stale (dead-PID) marker refuses by default and names --force as the way past it"
+else
+  bad "stale guard wrong: rc=$rcA out=$outA"
+fi
+outA="$(portA --force)"; rcA=$?; echo "$outA"
+treeA="$A/02-worktrees/shippEdd"
+if [ "$rcA" -eq 0 ] && [ "$(git -C "$A" rev-parse shippEdd/implement/phase-01-port)" = "$shaA" ] \
+   && [ -z "$(git -C "$A" for-each-ref --format='%(refname)' "refs/heads/$ns_old/")" ] \
+   && git -C "$A" rev-parse --verify -q refs/heads/shippEdd/research/phase-02-port >/dev/null; then
+  ok "--force ports past the stale marker: every lowercase ref is renamed in place at the same SHA (implement + research label), none left behind"
+else
+  bad "ref rename wrong: rc=$rcA out=$outA"
+fi
+if git --git-dir="$A-remote.git" rev-parse --verify -q refs/heads/shippEdd/implement/phase-01-port >/dev/null \
+   && git --git-dir="$A-remote.git" rev-parse --verify -q refs/heads/shippEdd/research/phase-02-port >/dev/null \
+   && ! git --git-dir="$A-remote.git" rev-parse --verify -q "refs/heads/$ns_old/implement/phase-01-port" >/dev/null 2>&1; then
+  ok "remote twins renamed: the new refs pushed, the old deleted — never both spellings live on the remote"
+else
+  bad "remote rename wrong: $(git --git-dir="$A-remote.git" for-each-ref --format='%(refname)')"
+fi
+mirrorA="$treeA/implement/phase-01-port"
+if [ -d "$mirrorA" ] && [ ! -e "$A/02-worktrees/$ns_old" ] \
+   && git -C "$A" worktree list --porcelain | grep -qF "worktree $mirrorA" \
+   && ! git -C "$A" worktree list --porcelain | grep -q '^prunable' \
+   && [ -z "$(git -C "$mirrorA" status --porcelain 2>&1)" ]; then
+  ok "the live mirror moved under the tree (git worktree move + repair), the empty legacy husk is gone, nothing prunable"
+else
+  bad "mirror move wrong: $(git -C "$A" worktree list --porcelain)"
+fi
+if [ ! -e "$A/.planning" ] && git -C "$A" ls-files .shippEdd/STATE.md | grep -q . \
+   && [ "$(cd "$A" && bash "$repo/.agents/skills/shippEdd/scripts/state-dir.sh")" = .shippEdd ]; then
+  ok "the tracked state dir moved by git mv (history kept, files still tracked) and resolves as .shippEdd — the fallback read is no longer needed"
+else
+  bad "state dir move wrong: $(git -C "$A" status --porcelain | head -n 3)"
+fi
+if [ -f "$treeA/runs/01-port/01-01/01-01.done" ] && [ -f "$treeA/runs/codebase-scan/codebase-scan.done" ] \
+   && [ -f "$treeA/runs/01-port/01-verify.running" ] \
+   && [ -z "$(ls -d "$oldA"/[0-9][0-9]-* "$oldA"/codebase-scan* 2>/dev/null)" ]; then
+  ok "runs bookkeeping moved into <tree>/runs/ — the phase ledger dir and the scan dir, the stale marker riding along; the old home holds neither any more"
+else
+  bad "bookkeeping move wrong: old=[$(ls "$oldA" 2>/dev/null)] new=[$(ls "$treeA/runs" 2>/dev/null)]"
+fi
+if grep -qF '"state_dir": ".shippEdd"' "$A/.pi/planning.json" && grep -qF '["shippEdd"]' "$A/.shippEdd/config.json" \
+   && ! grep -qF "\"$ns_old\"" "$A/.shippEdd/config.json" "$A/.pi/planning.json"; then
+  ok "config rewrites: the state_dir pin and the github.labels default follow the rename"
+else
+  bad "config rewrites wrong"
+fi
+if [ "$(cat "$tmp/fakegh-port/label")" = shippEdd ] && [ "$(cat "$tmp/fakegh-port/label-edited-from")" = "$ns_old" ] \
+   && grep -qF "label edit $ns_old --name shippEdd -R o/r" "$tmp/gh-calls-port"; then
+  ok "the GitHub label is RENAMED (gh label edit <old> --name shippEdd) — never create-and-relabel; labeled issues carry over"
+else
+  bad "label rename wrong: calls=$(cat "$tmp/gh-calls-port" 2>/dev/null)"
+fi
+outA2="$(portA)"; rcA2=$?
+if [ "$rcA2" -eq 0 ] && printf '%s\n' "$outA" | grep -qF "ref     $ns_old/implement/phase-01-port → shippEdd/implement/phase-01-port" \
+   && printf '%s\n' "$outA" | grep -qF 'state   .planning → .shippEdd' \
+   && printf '%s\n' "$outA2" | grep -qF 'port     nothing to do' \
+   && ! printf '%s\n' "$outA2" | grep -qF 'label edit'; then
+  ok "the receipt prints one repo-relative line per move (path-display law), and a re-run is idempotent — nothing to do, no second label edit"
+else
+  bad "receipt/idempotence wrong: first=$outA second=$outA2"
+fi
+# --- scratch B: forced two-step + --skip-remote + --skip-state-dir (the empty-husk shape) ---------
+B="$tmp/port-b"; mkport "$B" 0
+oldB="$tmp/tmp-b/shippEdd"; mkdir -p "$oldB/01-port/01-01"; printf 'x\n' > "$oldB/01-port/01-01/01-01.done"
+outB="$(cd "$B" && TMPDIR="$tmp/tmp-b" SHIPPEDD_PORT_TWO_STEP=1 bash "$P32" --skip-remote --skip-state-dir 2>&1)"; rcB=$?; echo "$outB"
+treeB="$B/02-worktrees/shippEdd"
+if [ "$rcB" -eq 0 ] && [ -z "$(git -C "$B" for-each-ref --format='%(refname)' "refs/heads/$ns_old/")" ] \
+   && [ -z "$(git -C "$B" branch --list 'shippEdd-port-tmp*')" ] \
+   && [ -d "$treeB/implement" ] && [ ! -e "$B/02-worktrees/$ns_old" ] && [ ! -e "$B/02-worktrees/.shippEdd.port-tmp" ] \
+   && [ -f "$treeB/runs/01-port/01-01/01-01.done" ] \
+   && git -C "$B" worktree list --porcelain | grep -qF "worktree $B/02-worktrees/prod-wt" && ! git -C "$B" worktree list --porcelain | grep -q '^prunable'; then
+  ok "forced two-step mode (the case-insensitive-filesystem recipe): refs and the husk tree dir rename through a scratch name, nothing scratch remains, the ledger follows, the sibling worktree stays healthy"
+else
+  bad "two-step port wrong: rc=$rcB out=$outB refs=$(git -C "$B" for-each-ref --format='%(refname)' refs/heads/)"
+fi
+if git --git-dir="$B-remote.git" rev-parse --verify -q "refs/heads/$ns_old/implement/phase-01-port" >/dev/null 2>&1 \
+   && ! git --git-dir="$B-remote.git" rev-parse --verify -q refs/heads/shippEdd/implement/phase-01-port >/dev/null 2>&1; then
+  ok "--skip-remote leaves the remote twins exactly as they were (handled by hand later)"
+else
+  bad "--skip-remote touched the remote"
+fi
+if [ -d "$B/.planning" ] && [ ! -e "$B/.shippEdd" ] && [ "$(cd "$B" && bash "$repo/.agents/skills/shippEdd/scripts/state-dir.sh")" = .planning ]; then
+  ok "--skip-state-dir leaves .planning in place — still honored through the fallback read (this repo's own at-ship shape)"
+else
+  bad "--skip-state-dir touched the state dir"
 fi
 
 echo

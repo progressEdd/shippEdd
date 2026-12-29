@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # shippEdd per-plan executor dispatch (EXEC-01/04/08; AUTO-02/03/05/06; CCS-01). Sends
 # one plan to a detached executor inside the phase's ONE implement worktree
-# — branch shippedd/implement/phase-<NN>-<slug>, run-kind namespaced and
+# — branch shippEdd/implement/phase-<NN>-<slug>, run-kind namespaced and
 # phase-suffixed (todo 25: no agent/… prefix, no target suffix), forked from
 # the landing branch HEAD when the loop first dispatches, re-attached on
 # re-runs; all of the phase's plans share it, one executor at a time
 # (sequential topology — a live sibling executor in the same worktree is
 # refused below). Attempt budget: 3 dispatches per
 # plan (initial + 2 retries), enforced here and surfaced by watch-wave.sh;
-# counts live under $TMPDIR only (advisory-consistent with AUTO-06 — a wiped
-# tmp resets them). Repo-visible per-run state: none.
+# counts live in the runs ledger only (advisory-consistent with AUTO-06 — a wiped
+# or ported ledger resets them). Repo-visible per-run state: none (the ledger
+# lives in the untracked shippEdd/ tree — FPT-03).
 #
 # Usage:
 #   dispatch-plan.sh <NN-YY> <plan-file> <target> [--summary-template <path>]
@@ -53,7 +54,10 @@ phase_runs="$("$shared/runs-dir.sh" home)/$slug_dir"
 run_dir="$phase_runs/$id"               # this plan's dispatch state
 tgt_dir="$phase_runs/$target"           # the target's shared worktree home
 wt_base="$("$shared/runs-dir.sh" worktree-base)"
-agent="shippedd/implement/phase-$slug_dir"     # ONE implement branch per phase (CCS-01, todo 25):
+                                               # FPT-03/11 (phase 13): home is the ledger root <tree>/runs and worktree-base the
+                                               # tree's base folder — phase_runs (the ledger) and tgt_wt (the mirror, below) share
+                                               # the on-disk shippEdd/ tree but never a parent; the mirror formula itself is unchanged
+agent="shippEdd/implement/phase-$slug_dir"     # ONE implement branch per phase (CCS-01, todo 25):
                                                # forked from the landing branch, shared sequentially by
                                                # the phase's plans, merged back once, then deleted —
                                                # never agent/…, never a target suffix

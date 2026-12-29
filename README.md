@@ -7,9 +7,9 @@ A phase-loop workflow for your AI coding agent: work travels an explicit, verifi
 
 | Skill | Job |
 |-------|-----|
-| `/skill:bootstrap` | Once per repo — the onboarding wizard. Scaffolds the planning skeleton (`.planning/`: `ROADMAP.md`, `STATE.md`, `REQUIREMENTS.md`, `config.json`) and wires the subagent personas into your harness. |
+| `/skill:bootstrap` | Once per repo — the onboarding wizard. Scaffolds the planning skeleton (`.shippEdd/`: `ROADMAP.md`, `STATE.md`, `REQUIREMENTS.md`, `config.json`) and wires the subagent personas into your harness. |
 | `/skill:define` | Grills the roadmap's next phase. Decisions settle into the phase's `CONTEXT.md` the moment they're made; a planner turns them into task-block plans with runnable verify commands. |
-| `/skill:implement` | Executes the plans **unattended** in the phase's single implement worktree (`shippedd/implement/phase-<NN>-<slug>` branch). Each plan lands a `SUMMARY`; one merge at phase end opens the phase's single PR. |
+| `/skill:implement` | Executes the plans **unattended** in the phase's single implement worktree (`shippEdd/implement/phase-<NN>-<slug>` branch). Each plan lands a `SUMMARY`; one merge at phase end opens the phase's single PR. |
 | `/skill:review` | Dispatches a **fresh-context verifier** that actually runs every verify command and writes `VERIFICATION.md`. Gaps become fix plans that loop back through implement; a green verdict ships. |
 | `/skill:todo` | The intake valve — bank stray work mid-anything; promote the pile to a phase later. |
 | `/skill:wayfind` | Lost? Reads the state off disk and hands you position, run board, and the one command to type. |
@@ -29,7 +29,7 @@ A phase-loop workflow for your AI coding agent: work travels an explicit, verifi
 
 The same loop as a numbered sequence — every step is a fresh session, and each skill ends by naming the next command:
 
-1. **`/skill:bootstrap`** (once) — the wizard detects what it can from the repo and asks only the real decisions (harness, state dir, git policy, the opt-in GitHub mirror), then scaffolds `.planning/` and points at define.
+1. **`/skill:bootstrap`** (once) — the wizard detects what it can from the repo and asks only the real decisions (harness, state dir, git policy, the opt-in GitHub mirror), then scaffolds `.shippEdd/` and points at define.
 2. **`/skill:define`** — the interview: at most 3 questions per round, each with a recommendation; settled decisions land in `CONTEXT.md` immediately; the planner writes the plan files; you approve from a compact summary.
 3. **`/skill:implement`** — the whole plan list runs unattended (the default; `manual` stops between plans); a plan counts as executed only when its `SUMMARY` carries `status: complete`; merge-back at phase end opens the phase's single PR.
 4. **`/skill:review`** — the verifier, fresh-context, trusts nothing but the tree: it traces every requirement to evidence and actually runs every verify command, writing `VERIFICATION.md`. Gaps become fix plans (`NN-FX1-PLAN.md`) that ride back through implement, then re-review. A green verdict (or every gap accepted) ships: todos graduate, the roadmap ticks, and the final PR body is composed (Summary / Evidence / Merge Danger).
@@ -42,10 +42,10 @@ The same loop as a numbered sequence — every step is a fresh session, and each
 
 ## The planning folder
 
-Everything the workflow knows lives on disk, in `.planning/` (its name can be changed at setup). A typical one:
+Everything the workflow knows lives on disk, in `.shippEdd/` (the default since phase 13; repos set up earlier keep a legacy `.planning/`, which the suite reads as a fallback — `scripts/port-to-shippEdd.sh` moves one to the current shape, owner-run). The name can be changed at setup. A typical one:
 
 ```text
-.planning/
+.shippEdd/
 ├── ROADMAP.md              # the phase list, a summary of current and past work performed
 ├── REQUIREMENTS.md         # what the project must do — numbered, each mapped to its phase
 ├── STATE.md                # the current status of a given phase
@@ -108,6 +108,14 @@ This paste is the fresh Claude-host entry point: until the links exist, `/skill:
 git subtree pull --prefix=.agents/skills/shippEdd https://github.com/progressEdd/shippEdd.git master --squash
 ```
 
+### Moving an existing repo to the current footprint
+Repos set up before phase 13 carry the older footprint — a `.planning/` state dir, flat `/tmp/shippEdd` run bookkeeping, lowercase run refs. One owner-run script ports them; nothing runs it for you, and it refuses while a run is live:
+
+```bash
+bash .agents/skills/shippEdd/scripts/port-to-shippEdd.sh --dry-run   # list every move first
+bash .agents/skills/shippEdd/scripts/port-to-shippEdd.sh             # refs → mirrors → bookkeeping → state dir → GitHub label
+```
+
 ### Contribute changes back
 Edits made in your embedded copy can be pushed back as a branch for review:
 ```bash
@@ -126,4 +134,4 @@ Every shippEdd config key — workflow toggles, run placement, merge-back dispos
 
 ## Fresh sessions at every handoff
 
-Every skill ends by naming the next command — run it in a fresh session (clear the current context first). That is always safe: nothing load-bearing lives in the conversation. Grilled decisions sit in `.planning/phases/<NN>-<slug>/NN-CONTEXT.md`, execution records in the `NN-YY-SUMMARY.md` files, run state in transient markers under the config-driven runs home (advisory; artifacts are the truth), and `STATE.md` frontmatter (`next_action`, `progress`) is the machine-read router — the next session rebuilds its position from disk alone. Research, verification, and execution already run detached in fresh contexts by design; clearing between skill invocations gives your orchestrating session the same clean start.
+Every skill ends by naming the next command — run it in a fresh session (clear the current context first). That is always safe: nothing load-bearing lives in the conversation. Grilled decisions sit in `.shippEdd/phases/<NN>-<slug>/NN-CONTEXT.md`, execution records in the `NN-YY-SUMMARY.md` files, run state in transient markers under the config-driven runs home (advisory; artifacts are the truth), and `STATE.md` frontmatter (`next_action`, `progress`) is the machine-read router — the next session rebuilds its position from disk alone. Research, verification, and execution already run detached in fresh contexts by design; clearing between skill invocations gives your orchestrating session the same clean start.

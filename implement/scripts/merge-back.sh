@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # shippEdd merge-back, phase-end (EXEC-07 as revised by AUTO-04/AUTO-05 and
 # phase 08 todo 14, and phase 10 CCS-01). Orchestrator-owned merge of the phase's
-# ONE implement branch (shippedd/implement/phase-<NN>-<slug>) into the named target — the phase's landing branch — in the
+# ONE implement branch (shippEdd/implement/phase-<NN>-<slug>) into the named target — the phase's landing branch — in the
 # target's own checkout, run ONCE at phase end (no mid-loop merges). Validates the
 # recorded fork base before the merge — drift or conflict halts with a
 # handoff naming every stranded artifact; nothing is silently resolved.
 # Attempts are bounded (2 retries / 3 per agent-branch generation, AUTO-04),
-# counted under $TMPDIR; a fresh generation (dispatch-plan.sh re-forks the
+# counted in the runs ledger (<tree>/runs); a fresh generation (dispatch-plan.sh re-forks the
 # branch) resets the count. Idempotent: an already-landed merge exits 0
 # without burning an attempt. After a clean merge: per-target worktree
 # removed, branch deleted via `git -C <target checkout> branch -d` (AUTO-01:
@@ -19,7 +19,7 @@ root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 shared="$(cd "$(dirname "$0")/../.." && pwd)/scripts"
 state="${1:?usage: merge-back.sh <state-dir> <NN> <slug> <target-branch>}"
 nn="${2:?NN required}"; slug="${3:?slug required}"; target="${4:?target branch required}"
-agent="shippedd/implement/phase-$nn-$slug"     # CCS-01, todo 25: the phase's one implement branch
+agent="shippEdd/implement/phase-$nn-$slug"     # CCS-01, todo 25: the phase's one implement branch
 tgt_dir="$("$shared/runs-dir.sh" home)/$nn-$slug/$target"
 mode="$("$shared/runs-dir.sh" mode)"
 disposition="$("$shared/runs-dir.sh" disposition)"
@@ -83,9 +83,13 @@ agent_wt="$(git worktree list --porcelain | awk -v want="refs/heads/$agent" '
 if [ "$mode" = branch ]; then
   wt="$root"                      # the main checkout holds the implement branch
   agent_wt=""
+  # FPT-10 (phase 13): the advisory shippEdd/ tree (ledger + mirrors) is tolerated like phase
+  # artifacts — untracked by convention (the wizard seeds its .gitignore entry); an untracked
+  # tree never collides with a checkout or a merge, so an un-ignored one must not halt the merge
+  tree_rel="$("$shared/runs-dir.sh" worktree-base)/shippEdd"; tree_rel="${tree_rel#"$root"/}"
   dirty="$(git -C "$wt" status --porcelain)"
-  if [ -n "$dirty" ] && printf '%s\n' "$dirty" | grep -v " $state/phases/" | grep -q .; then
-    echo "HALT: main checkout '$wt' is dirty beyond phase artifacts — commit or stash first" >&2; exit 1
+  if [ -n "$dirty" ] && printf '%s\n' "$dirty" | grep -v " $state/phases/" | grep -v "^?? ${tree_rel}/\$" | grep -q .; then
+    echo "HALT: main checkout '$wt' is dirty beyond phase artifacts and the runs tree — commit or stash first" >&2; exit 1
   fi
 else
   wt="$(checkout_of)"

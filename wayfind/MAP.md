@@ -8,7 +8,7 @@ One loop, travelled once per phase: **define → implement → review → define
 
 - **/skill:bootstrap** — creates the state dir, skeleton, toggles, model pins. *Go there when* no state dir exists yet — or to repair the skeleton / change a setting (idempotent: fills gaps, never overwrites).
 - **/skill:define** — grills the phase into decisions (CONTEXT.md), dispatches background research, returns approved plan files. *Go there when* the roadmap's next phase isn't planned yet: no decisions on file, no plan files, or a replan is wanted.
-- **/skill:implement** — runs approved plans as background waves, one detached executor per plan in the phase's single implement worktree (branch `shippedd/implement/phase-<NN>-<slug>`), merged back once at phase end into the landing branch. *Go there when* plans are approved and not every plan has a `NN-YY-SUMMARY.md` with `status: complete` (or a recorded skip).
+- **/skill:implement** — runs approved plans as background waves, one detached executor per plan in the phase's single implement worktree (branch `shippEdd/implement/phase-<NN>-<slug>`), merged back once at phase end into the landing branch. *Go there when* plans are approved and not every plan has a `NN-YY-SUMMARY.md` with `status: complete` (or a recorded skip).
 - **/skill:review** — verifies coverage with a fresh-context verifier, walks gaps into fix plans, and ships when green: commits, ticks the roadmap, optional PR. *Go there when* every plan of the phase has a completed SUMMARY — and again after any gap-fix loop.
 
 ## On-ramps
@@ -18,6 +18,7 @@ Situations that drop you onto the flow mid-stream:
 - **An idea strikes mid-phase** → `/skill:todo` — parks it as a numbered todo in one line, no derail. Promote a batch into a new roadmap phase when they pile up.
 - **You're lost, or a new session just started** → `/skill:wayfind` — reads the state dir, renders position + runs + the one command to type. Never advances anything.
 - **The skeleton is damaged or a toggle needs changing** → rerun `/skill:bootstrap` — same entry point as fresh setup, repair semantics.
+- **The repo predates the current footprint** — a `.planning/` state dir, `/tmp/shippEdd` run bookkeeping, lowercase run refs → run the port script, owner-initiated and never automatic: `bash .agents/skills/shippEdd/scripts/port-to-shippEdd.sh --dry-run` to list the moves, then again without the flag (refs → mirrors → bookkeeping → state dir → GitHub label; it refuses while a run is live). *Go there when* a session finds the old shape on disk and nothing is running — never re-derive the migration by hand.
 
 ## Loop notes
 
@@ -27,7 +28,7 @@ Situations that drop you onto the flow mid-stream:
 
 ## Session hygiene
 
-- The filesystem is the state: files in `phases/<NN>-<slug>/` (CONTEXT, RESEARCH, plans, SUMMARYs, VERIFICATION), checkboxes in ROADMAP.md. Transient run markers live under the config-driven runs home (default `$TMPDIR`) — advisory liveness, wiped by reboots, never the truth.
+- The filesystem is the state: files in `phases/<NN>-<slug>/` (CONTEXT, RESEARCH, plans, SUMMARYs, VERIFICATION), checkboxes in ROADMAP.md. Transient run markers live in the runs ledger — the in-repo `shippEdd/` tree's `runs/` (under the worktrees folder, or the repo root in branch mode) — advisory, never tracked, never the truth.
 - A fresh session loses nothing — every skill re-reads state from disk before acting; none of them remember.
 - Heavy work (research, verification) runs detached and flips its own markers, so session age barely matters; execution runs detached in per-plan worktrees and leaves SUMMARYs as its record. To stop a marker-based run, kill the PID recorded in its `.running` marker; a stale `.running` means aborted, and the next skill visit offers cleanup.
 

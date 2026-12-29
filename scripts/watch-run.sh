@@ -13,7 +13,7 @@
 #      loop and hand the failure dossier to the human (plan kind only)
 #   4  --timeout seconds elapsed (default 3600) with a run still unresolved
 # CCS-05 (phase 10, todo 26): a .running marker orphaned by a permission denial is flipped to .failed with the hand-apply recovery receipt by the watcher — a denied run cannot flip its own marker (mv is a Bash call).
-# Source of truth is the artifact oracle per kind; the $TMPDIR markers are
+# Source of truth is the artifact oracle per kind; the ledger's markers are
 # advisory liveness only (PID-checked — a .running marker with a dead PID
 # means aborted or crashed: failed, never forgiven). Polls every 10s;
 # heartbeat every ~60s. Watching is always an opt-in user-run command —
@@ -104,7 +104,7 @@ status_of() {  # prints done | executed | blocked | inflight | failed for one ru
   echo inflight   # no marker, no artifact: unknown — keep polling (artifacts first)
 }
 
-attempts_of() {  # advisory attempt count for one plan id ($TMPDIR only)
+attempts_of() {  # advisory attempt count for one plan id (the runs ledger only — FPT-11's <tree>/runs)
   local f="$phase_runs/$1/attempts"
   if [ -f "$f" ]; then wc -l < "$f" | tr -d '[:space:]'; else printf '0'; fi
 }

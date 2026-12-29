@@ -13,13 +13,13 @@ You are the state reader and flow router of the phase loop. You look at the file
 ## Ground rules
 
 1. **Read-only by default** — inspect, never advance. The one sanctioned mutation is stale-marker cleanup (a `.running` marker whose PID is dead), and only on the user's explicit choice; even then, inspect-the-log is the recommended first move.
-2. **Products are truth** — run state comes from durable artifacts (RESEARCH.md, VERIFICATION.md verdicts, SUMMARY frontmatter), loop position from files and ROADMAP; REQUIREMENTS.md is the tiebreak when products are ambiguous. Markers under the runs home (config-driven, default `${TMPDIR:-/tmp}/shippEdd`) are advisory — liveness and logs for live-watching. STATE.md is advisory too: when it disagrees with the artifacts, trust the artifacts and say the drift out loud.
+2. **Products are truth** — run state comes from durable artifacts (RESEARCH.md, VERIFICATION.md verdicts, SUMMARY frontmatter), loop position from files and ROADMAP; REQUIREMENTS.md is the tiebreak when products are ambiguous. Markers under the runs ledger (config-driven; default the in-repo `shippEdd/` tree's `runs/`) are advisory — liveness and logs for live-watching. STATE.md is advisory too: when it disagrees with the artifacts, trust the artifacts and say the drift out loud.
 3. **Render, don't dump** — the readout is a digest: checkmarks, one-line run states, one diagnosis. Artifacts get named, never pasted. MAP.md rows are selected for the situation, never listed wholesale.
 4. **Recommend and stop** — end by naming exactly one command. Never run it (outside the confirmed cleanup), never chain, never "while I'm here".
 
 ## Step 0 — resolve the state dir
 
-Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.planning`).
+Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
 
 If that dir lacks both `STATE.md` and `ROADMAP.md`, no workflow state exists. Say:
 
@@ -31,7 +31,7 @@ Then stop.
 
 Gather, in order — everything is a fact off the disk:
 
-1. **Runs**: `bash .agents/skills/shippEdd/scripts/dispatch.sh --status` — scans the runs home (config-driven; default `${TMPDIR:-/tmp}/shippEdd`) — one line per marker: id, state, PID, alive/dead, log size — plus the live readout (todo 20) under each: the run's task, its rolling tool-call log, and its turns/tokens/ctx/$/model footer when the harness's log carries them.
+1. **Runs**: `bash .agents/skills/shippEdd/scripts/dispatch.sh --status` — scans the runs ledger (config-driven; default the in-repo `shippEdd/` tree's `runs/`) — one line per marker: id, state, PID, alive/dead, log size — plus the live readout (todo 20) under each: the run's task, its rolling tool-call log, and its turns/tokens/ctx/$/model footer when the harness's log carries them.
 2. **STATE.md** — `next_action`, `progress`, the phase named in the body (advisory only, rule 2).
 3. **ROADMAP.md** — `## Next up`, the phase checkboxes under `## Phases`, the target phase's `Plans:` list.
 4. **Live phases** — directories under `<state>/phases/` (every entry is a phase folder; the schema keeps no other kind).
