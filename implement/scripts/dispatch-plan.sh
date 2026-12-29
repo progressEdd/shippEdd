@@ -8,8 +8,9 @@
 # (sequential topology — a live sibling executor in the same worktree is
 # refused below). Attempt budget: 3 dispatches per
 # plan (initial + 2 retries), enforced here and surfaced by watch-wave.sh;
-# counts live under $TMPDIR only (advisory-consistent with AUTO-06 — a wiped
-# tmp resets them). Repo-visible per-run state: none.
+# counts live in the runs ledger only (advisory-consistent with AUTO-06 — a wiped
+# or ported ledger resets them). Repo-visible per-run state: none (the ledger
+# lives in the untracked shippEdd/ tree — FPT-03).
 #
 # Usage:
 #   dispatch-plan.sh <NN-YY> <plan-file> <target> [--summary-template <path>]
@@ -53,6 +54,9 @@ phase_runs="$("$shared/runs-dir.sh" home)/$slug_dir"
 run_dir="$phase_runs/$id"               # this plan's dispatch state
 tgt_dir="$phase_runs/$target"           # the target's shared worktree home
 wt_base="$("$shared/runs-dir.sh" worktree-base)"
+                                               # FPT-03/11 (phase 13): home is the ledger root <tree>/runs and worktree-base the
+                                               # tree's base folder — phase_runs (the ledger) and tgt_wt (the mirror, below) share
+                                               # the on-disk shippEdd/ tree but never a parent; the mirror formula itself is unchanged
 agent="shippEdd/implement/phase-$slug_dir"     # ONE implement branch per phase (CCS-01, todo 25):
                                                # forked from the landing branch, shared sequentially by
                                                # the phase's plans, merged back once, then deleted —

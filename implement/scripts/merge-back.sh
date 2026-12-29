@@ -6,7 +6,7 @@
 # recorded fork base before the merge — drift or conflict halts with a
 # handoff naming every stranded artifact; nothing is silently resolved.
 # Attempts are bounded (2 retries / 3 per agent-branch generation, AUTO-04),
-# counted under $TMPDIR; a fresh generation (dispatch-plan.sh re-forks the
+# counted in the runs ledger (<tree>/runs); a fresh generation (dispatch-plan.sh re-forks the
 # branch) resets the count. Idempotent: an already-landed merge exits 0
 # without burning an attempt. After a clean merge: per-target worktree
 # removed, branch deleted via `git -C <target checkout> branch -d` (AUTO-01:
@@ -83,9 +83,13 @@ agent_wt="$(git worktree list --porcelain | awk -v want="refs/heads/$agent" '
 if [ "$mode" = branch ]; then
   wt="$root"                      # the main checkout holds the implement branch
   agent_wt=""
+  # FPT-10 (phase 13): the advisory shippEdd/ tree (ledger + mirrors) is tolerated like phase
+  # artifacts — untracked by convention (the wizard seeds its .gitignore entry); an untracked
+  # tree never collides with a checkout or a merge, so an un-ignored one must not halt the merge
+  tree_rel="$("$shared/runs-dir.sh" worktree-base)/shippEdd"; tree_rel="${tree_rel#"$root"/}"
   dirty="$(git -C "$wt" status --porcelain)"
-  if [ -n "$dirty" ] && printf '%s\n' "$dirty" | grep -v " $state/phases/" | grep -q .; then
-    echo "HALT: main checkout '$wt' is dirty beyond phase artifacts — commit or stash first" >&2; exit 1
+  if [ -n "$dirty" ] && printf '%s\n' "$dirty" | grep -v " $state/phases/" | grep -v "^?? ${tree_rel}/\$" | grep -q .; then
+    echo "HALT: main checkout '$wt' is dirty beyond phase artifacts and the runs tree — commit or stash first" >&2; exit 1
   fi
 else
   wt="$(checkout_of)"

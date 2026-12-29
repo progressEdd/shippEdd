@@ -3,7 +3,7 @@
 # the prompt file, not here, and run state lives wherever --state-dir says.
 # Suite-root shared dispatcher (DISP-01): one copy serves every skill. Default
 # state dir is the runs home resolved by runs-dir.sh (config-driven; default
-# ${TMPDIR:-/tmp}/shippEdd) — NEVER under the planning state dir (DISP-02).
+# the in-repo shippEdd/ tree's runs/ ledger — FPT-03) — NEVER under the state dir (DISP-02).
 # The detached harness run (pi by default) flips its own marker (.running ->
 # .done / .failed) and is never waited on or post-processed by this script.
 #
