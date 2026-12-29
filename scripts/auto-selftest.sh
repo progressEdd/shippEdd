@@ -53,6 +53,12 @@
 # with the scan prompt pinned to it (P2/P6), the personas carry no model
 # comment while one Model-selection entry tells the saved-default story, and
 # the tier vocabulary is gone (HAR-10, todo 30/32).
+# Phase 13 adds (28) the state-dir default: .shippEdd on a fresh repo, a legacy
+# .planning honored only when that is what exists, the $PLANNING_DIR env var and
+# the .pi/planning.json state_dir override untouched, and every skill's Step 0
+# telling the new chain (FPT-01/02, todo 31). The sandbox's own .planning fixtures
+# stay verbatim — they are the explicit legacy name now, so cases 1–27 exercise
+# the fallback read on every run.
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -948,6 +954,27 @@ if grep -qF "harness's saved default" "$skill_src/bootstrap/SKILL.md" \
   ok "every dispatch surface tells the saved-default story; the tier vocabulary is gone (HAR-11)"
 else
   bad "saved-default story incomplete or tier vocabulary remains"
+fi
+
+echo "case 28 — state-dir default: .shippEdd on a fresh repo, legacy .planning honored when that is what exists, overrides untouched (FPT-01/02)"
+sd="$tmp/sd-repo"; git init -q "$sd"
+SD="$skill_src/scripts/state-dir.sh"
+r="$(cd "$sd" && bash "$SD")"
+[ "$r" = .shippEdd ] && ok "fresh repo (neither folder exists): the default is .shippEdd" || bad "fresh default=$r (want .shippEdd)"
+mkdir -p "$sd/.planning"; r="$(cd "$sd" && bash "$SD")"
+[ "$r" = .planning ] && ok "legacy .planning alone: honored by the fallback read — the default-reliant live repos keep working un-migrated" || bad "legacy fallback=$r"
+mkdir -p "$sd/.shippEdd"; r="$(cd "$sd" && bash "$SD")"
+[ "$r" = .shippEdd ] && ok "both present: .shippEdd wins (resolved first, silently)" || bad "both=$r"
+mkdir -p "$sd/.pi"; printf '{\n  "state_dir": "custom-dir"\n}\n' > "$sd/.pi/planning.json"; r="$(cd "$sd" && bash "$SD")"
+[ "$r" = custom-dir ] && ok "state_dir in .pi/planning.json still wins over both defaults — the file keeps its name (FPT-02)" || bad "override=$r"
+r="$(cd "$sd" && PLANNING_DIR=env-dir bash "$SD")"
+[ "$r" = env-dir ] && ok "\$PLANNING_DIR still wins every default — precedence unchanged" || bad "env=$r"
+chain='`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`'
+if [ "$(grep -lF "$chain" "$skill_src"/*/SKILL.md | wc -l)" -eq 6 ] \
+   && ! grep -qF '→ `.planning`)' "$skill_src"/*/SKILL.md "$skill_src/scripts/state-dir.sh"; then
+  ok "every skill's Step 0 and the resolver tell the .shippEdd story; the old default chain is gone"
+else
+  bad "Step-0 default chain not swept across the six skills"
 fi
 
 echo
