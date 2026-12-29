@@ -31,7 +31,7 @@ All paths below are relative to this skill's folder (`templates/`, `personas/`, 
 
 ## Step 0 — resolve the state dir
 
-Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.planning`). That is the *current* resolution; step 2 below may decide to change what gets persisted.
+Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk). That is the *current* resolution; step 2 below may decide to change what gets persisted.
 
 ## Step 1 — DETECT (facts, not questions)
 
