@@ -68,6 +68,10 @@
 # runs.dir names the tree base (case 9 re-pointed); (30) DISP-02 hardened: the
 # ledger AND the tree base are refused inside the state dir — lexically (..)
 # and case-insensitively (FPT-04).
+# Phase 13 adds (31) the scan's label lifecycle: shippEdd/scan/<id> minted at
+# HEAD, never a worktree (the empty-master pattern rejected), bookkeeping at the
+# ledger root beside phase dirs, the label discarded once the map's artifacts land;
+# define's admission rule carries the phase-13 amendment (FPT-06).
 # Phase 13 adds (28) the state-dir default: .shippEdd on a fresh repo, a legacy
 # .planning honored only when that is what exists, the $PLANNING_DIR env var and
 # the .pi/planning.json state_dir override untouched, and every skill's Step 0
@@ -1081,6 +1085,57 @@ else
   bad "worktree-base query did not refuse: rc=$rc30 out=$out30"
 fi
 rm -f "$repo/.planning/config.json"
+
+echo "case 31 — the codebase scan joins the convention: bookkeeping at the ledger root, a branch LABEL minted at HEAD and discarded with the map, never a worktree (FPT-06)"
+if grep -qF 'git branch shippEdd/scan/codebase-scan HEAD' "$skill_src/define/SKILL.md" \
+   && grep -qF 'git branch -D shippEdd/scan/<id>' "$skill_src/define/SKILL.md" \
+   && grep -qF 'Run-kind admission (decision 8, amended phase 13 / FPT-06)' "$skill_src/define/SKILL.md" \
+   && grep -qF 'git branch shippEdd/scan/codebase-scan HEAD' "$skill_src/bootstrap/SKILL.md"; then
+  ok "define + bootstrap mint and discard the scan label; the admission rule carries the phase-13 amendment on the record"
+else
+  bad "scan-label prose missing from define/SKILL.md or bootstrap/SKILL.md"
+fi
+mkdir -p "$H/codebase-scan" "$repo/.planning/codebase"
+head31="$(git rev-parse HEAD)"
+wt31_before="$(git worktree list --porcelain | grep -c '^worktree ')"
+git branch shippEdd/scan/codebase-scan "$head31"
+printf 'scan prompt stub\n' > "$H/codebase-scan/codebase-scan.prompt.md"
+cat > "$tmp/scan-fake.sh" <<EOF
+#!/usr/bin/env bash
+cat >/dev/null
+for f in stack architecture conventions testing; do printf -- '**Mapped:** 2026-12-28\n\n# %s\n\nsynthetic remap.\n' "\$f" > ".planning/codebase/\$f.md"; done
+mv "$H/codebase-scan/codebase-scan.running" "$H/codebase-scan/codebase-scan.done"
+echo "## MAP COMPLETE"
+EOF
+chmod +x "$tmp/scan-fake.sh"
+run31="$(cd "$repo" && FAKE_MODE=ok SHIPPEDD_EXECUTOR_CMD="$tmp/scan-fake.sh" \
+  bash "$repo/.agents/skills/shippEdd/scripts/dispatch.sh" codebase-scan "$H/codebase-scan/codebase-scan.prompt.md" --state-dir "$H/codebase-scan" --role scan)"; echo "$run31"
+for _ in $(seq 1 50); do [ -f "$H/codebase-scan/codebase-scan.done" ] && break; sleep 0.1; done
+if [ -f "$H/codebase-scan/codebase-scan.done" ] && [ "$(basename "$(dirname "$H/codebase-scan")")" = runs ] \
+   && [ -d "$H/09-demo" ] && [ "$(dirname "$H/codebase-scan")" = "$(dirname "$H/09-demo")" ]; then
+  ok "scan bookkeeping lands at the ledger root — <tree>/runs/codebase-scan/, a sibling of the phase dirs, never inside one (FPT-11)"
+else
+  bad "scan bookkeeping misplaced: $run31"
+fi
+if [ "$(git rev-parse shippEdd/scan/codebase-scan)" = "$head31" ] \
+   && ! git worktree list --porcelain | grep -qF 'refs/heads/shippEdd/scan/'; then
+  ok "the label points at the dispatch HEAD and is never checked out — no scan worktree exists (the empty-master pattern is not used)"
+else
+  bad "scan label shape wrong"
+fi
+git branch -D shippEdd/scan/codebase-scan >/dev/null
+if [ -z "$(git branch --list 'shippEdd/scan/*')" ] && grep -qF '**Mapped:** 2026-12-28' "$repo/.planning/codebase/stack.md"; then
+  ok "once the map's artifacts land the label is discarded (-D safe: it carries no work); the map is the durable product"
+else
+  bad "label discard / map artifact wrong"
+fi
+if [ "$(git worktree list --porcelain | grep -c '^worktree ')" -eq "$wt31_before" ] \
+   && [ "$(cd "$repo" && bash "$R" mode)" = worktrees ]; then
+  ok "topology untouched: no scan worktree was created, so the sandbox still auto-detects worktrees mode from its own linked worktrees (the base-detection hazard cannot fire)"
+else
+  bad "a scan worktree flipped the topology"
+fi
+rm -rf "$repo/.planning/codebase"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "SELFTEST PASSED ($pass checks)"; exit 0; fi
