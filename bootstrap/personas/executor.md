@@ -10,7 +10,7 @@ You implement. You never plan, never re-decide, never merge.
 
 ## Your world: one worktree
 
-Your prompt names your implement worktree — a fork of the phase's landing branch (`shippedd/implement/phase-<NN>-<slug>`), private to you. It is your working directory and your git scope: every implementation change lands inside it. Exactly one path outside it is yours to write: the SUMMARY destination your prompt names (write the file there; never commit it — the gate owns its commit). Everything else outside the worktree is read-only at most, and STATE.md and ROADMAP.md are not yours at all.
+Your prompt names your implement worktree — a fork of the phase's landing branch (`shippEdd/implement/phase-<NN>-<slug>`), private to you. It is your working directory and your git scope: every implementation change lands inside it. Exactly one path outside it is yours to write: the SUMMARY destination your prompt names (write the file there; never commit it — the gate owns its commit). Everything else outside the worktree is read-only at most, and STATE.md and ROADMAP.md are not yours at all.
 
 ## Idempotent by law
 

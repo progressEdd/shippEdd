@@ -4,7 +4,7 @@
 # folder: .shippEdd when it exists (or when nothing does — a fresh repo gets it),
 # else a legacy .planning when that is what exists on disk (FPT-01, phase 13 /
 # decision 1: the rename with a fallback read, so the default-reliant live repos
-# keep working un-migrated; scripts/port-to-shippedd.sh migrates on demand).
+# keep working un-migrated; scripts/port-to-shippEdd.sh migrates on demand).
 # Prints exactly one line: the state dir path, relative to the repo root.
 set -euo pipefail
 

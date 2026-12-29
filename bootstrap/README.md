@@ -55,7 +55,7 @@ One law covers every key: **absent = its documented default** (JSON can't carry 
 | `github.host` | `github.com` | GitHub host (`*.ghe.com` subdomains use `GH_TOKEN`; a GHES host uses `GH_ENTERPRISE_TOKEN`) |
 | `github.account` | the active account in gh's store | which stored gh account the mirror acts as (resolved via `gh auth token --user <account>`; global gh state is never switched) |
 | `github.repo` | none — **required when `mirror` is on** | `OWNER/REPO` binding; every mirror call passes `-R` explicitly and never infers from git remotes |
-| `github.labels` | `["shippedd"]` | issue labels (first entry is the default; created list-then-never-`--force`) |
+| `github.labels` | `["shippEdd"]` | issue labels (first entry is the default; created list-then-never-`--force`; a repo still carrying the pre-phase-13 lowercase label renames it once via `scripts/port-to-shippEdd.sh` — renames carry every labeled issue) |
 | `github.token_env` | none | headless/CI escape hatch: names an env var holding the token — a NAME, never a secret value. No secret ever lives in the repo |
 
 The old v1 key `github.mirror_issues` (a shipped-audit issue) is superseded by `github.mirror` — review's ship step now posts the verification verdict on the phase's parent issue and closes the mirror tree.

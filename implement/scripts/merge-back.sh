@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shippEdd merge-back, phase-end (EXEC-07 as revised by AUTO-04/AUTO-05 and
 # phase 08 todo 14, and phase 10 CCS-01). Orchestrator-owned merge of the phase's
-# ONE implement branch (shippedd/implement/phase-<NN>-<slug>) into the named target — the phase's landing branch — in the
+# ONE implement branch (shippEdd/implement/phase-<NN>-<slug>) into the named target — the phase's landing branch — in the
 # target's own checkout, run ONCE at phase end (no mid-loop merges). Validates the
 # recorded fork base before the merge — drift or conflict halts with a
 # handoff naming every stranded artifact; nothing is silently resolved.
@@ -19,7 +19,7 @@ root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 shared="$(cd "$(dirname "$0")/../.." && pwd)/scripts"
 state="${1:?usage: merge-back.sh <state-dir> <NN> <slug> <target-branch>}"
 nn="${2:?NN required}"; slug="${3:?slug required}"; target="${4:?target branch required}"
-agent="shippedd/implement/phase-$nn-$slug"     # CCS-01, todo 25: the phase's one implement branch
+agent="shippEdd/implement/phase-$nn-$slug"     # CCS-01, todo 25: the phase's one implement branch
 tgt_dir="$("$shared/runs-dir.sh" home)/$nn-$slug/$target"
 mode="$("$shared/runs-dir.sh" mode)"
 disposition="$("$shared/runs-dir.sh" disposition)"

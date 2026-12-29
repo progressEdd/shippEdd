@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shippEdd per-plan executor dispatch (EXEC-01/04/08; AUTO-02/03/05/06; CCS-01). Sends
 # one plan to a detached executor inside the phase's ONE implement worktree
-# — branch shippedd/implement/phase-<NN>-<slug>, run-kind namespaced and
+# — branch shippEdd/implement/phase-<NN>-<slug>, run-kind namespaced and
 # phase-suffixed (todo 25: no agent/… prefix, no target suffix), forked from
 # the landing branch HEAD when the loop first dispatches, re-attached on
 # re-runs; all of the phase's plans share it, one executor at a time
@@ -53,7 +53,7 @@ phase_runs="$("$shared/runs-dir.sh" home)/$slug_dir"
 run_dir="$phase_runs/$id"               # this plan's dispatch state
 tgt_dir="$phase_runs/$target"           # the target's shared worktree home
 wt_base="$("$shared/runs-dir.sh" worktree-base)"
-agent="shippedd/implement/phase-$slug_dir"     # ONE implement branch per phase (CCS-01, todo 25):
+agent="shippEdd/implement/phase-$slug_dir"     # ONE implement branch per phase (CCS-01, todo 25):
                                                # forked from the landing branch, shared sequentially by
                                                # the phase's plans, merged back once, then deleted —
                                                # never agent/…, never a target suffix

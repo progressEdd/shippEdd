@@ -106,7 +106,7 @@ Adopting GSD-style state is safe — shippEdd templates are near-verbatim descen
     2. custom path
 ```
 
-Persist `state_dir` to `.pi/planning.json` **only** if the resolved dir ≠ `.shippEdd`. A repo still on the legacy `.planning` default needs no pin — `state-dir.sh` honors that folder as a fallback read (FPT-01); moving it to `.shippEdd` is the port script's job (`scripts/port-to-shippedd.sh`, owner-run, phase 13) — never something this wizard does on its own.
+Persist `state_dir` to `.pi/planning.json` **only** if the resolved dir ≠ `.shippEdd`. A repo still on the legacy `.planning` default needs no pin — `state-dir.sh` honors that folder as a fallback read (FPT-01); moving it to `.shippEdd` is the port script's job (`scripts/port-to-shippEdd.sh`, owner-run, phase 13) — never something this wizard does on its own.
 
 ## Step 3 — SKELETON (planned now, written after confirmation)
 
@@ -270,7 +270,7 @@ Default is local markdown — the mirror is opt-in documentation on top of it, n
   - `host` — default `github.com`; ask only for a GitHub Enterprise Server host.
   - `account` — the active account from `gh auth status`; ask only when multiple accounts are stored on the host.
   - `repo` — `OWNER/REPO`: detect via `gh repo view --json nameWithOwner -q .nameWithOwner` (or parse `git remote`), confirm with the user when detection is ambiguous or fails. The helper passes `-R` explicitly on every call and NEVER infers the repo from remotes at runtime — this key is the binding.
-  - optional `labels` (default `["shippedd"]` — ask only if the user points at an existing label scheme) and optional `token_env` (a name like `SHIPPEDD_GH_TOKEN` for headless/CI; it names an env var, NEVER a secret value — no secret ever lands in the repo or config).
+  - optional `labels` (default `["shippEdd"]` — the suite's one spelling, FPT-13; ask only if the user points at an existing label scheme) and optional `token_env` (a name like `SHIPPEDD_GH_TOKEN` for headless/CI; it names an env var, NEVER a secret value — no secret ever lands in the repo or config).
 - Write on enable (merged into `<state>/config.json`): `{"github": {"mirror": true, "host": "<host>", "account": "<account>", "repo": "<OWNER/REPO>"}}` — plus `labels`/`token_env` only when customized. Absent `github` section or absent `mirror` key = off.
 
 ## Step 8 — HANDOFF
