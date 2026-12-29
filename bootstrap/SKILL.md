@@ -204,18 +204,18 @@ Chosen values are written explicitly to `<state>/config.json` → `workflow` (`r
 
 ## Step 4b — RUN PLACEMENT & DISPOSITION
 
-Facts first (step 1 gathered them): how many linked worktrees, and their common folder. Explain the trade in one breath before asking: **worktrees** give each run its own working tree — the main checkout stays untouched, runs survive reboots when placed in the repo's worktrees folder, and parallel branches stay checked out side by side; **branch mode** needs nothing extra but the main checkout switches onto the run's branch while work executes. Either way, run bookkeeping (markers, logs, prompts, ledgers) lives in the repo's on-disk `shippEdd/` tree — inside the worktrees folder when the repo has one, at the repo root otherwise — advisory, never tracked, for work contexts.
+Facts first (step 1 gathered them): how many linked worktrees, and their common folder. Explain the trade in one breath before asking: **worktrees** give each run its own working tree — the main checkout stays untouched, runs survive reboots when placed in the repo's worktrees folder, and parallel branches stay checked out side by side; **branch mode** needs nothing extra but the main checkout switches onto the run's branch while work executes. Either way, run bookkeeping (markers, logs, prompts, ledgers) lives in the repo's on-disk `shippEdd/` tree — inside the worktrees folder when the repo has one, at the repo root otherwise — beside the run worktrees that mirror their branch path, so a reader of the tree sees suite convention and nothing else. The tree is advisory state: never tracked, kept out of `git status` by the ignore entry seeded below (FPT-10).
 
 ```
-❓ Run placement — where should executor work contexts and transient run state (markers, logs, prompts) live?
-  ➡️ 1. worktrees under <detected folder — or "a runs folder we create first" when none is detected>
-    2. worktrees — create the runs folder at a path I name (absolute or relative input both accepted)
-    3. branch in the main checkout — executors work on a new branch in the checkout; it switches branches while runs execute (invasiveness accepted)
+❓ Run placement — where should executor work contexts and run bookkeeping (markers, logs, prompts) live?
+  ➡️ 1. worktrees under <detected folder — or "a folder we create first" when none is detected> — the shippEdd tree lives inside it (`shippEdd/implement/…` mirrors beside the `shippEdd/runs/` ledger)
+    2. worktrees — create the tree's folder at a path I name (absolute or relative input both accepted)
+    3. branch in the main checkout — executors work on a new branch in the checkout; it switches branches while runs execute (invasiveness accepted); the tree lands at the repo root
     4. defaults — the in-repo `shippEdd/` tree under the detected worktrees folder, or at the repo root when the repo has none; work contexts auto-detect (worktrees when the repo has them, branch otherwise)
 ```
 
 - ➡️ marks option 1 when linked worktrees exist, option 3 when the repo is worktree-less and the user seems minimal, otherwise option 1.
-- **Option 1, no worktrees detected yet** (or option 2): ask for the path — absolute or relative to the repo root, free text. The path names the runs folder itself (config `runs.dir` — the runs home, and the base the loop mints run worktrees under, mirroring their branch path) — never a worktree inside it. Create the folder (it lands in the confirmation gate):
+- **Option 1, no worktrees detected yet** (or option 2): ask for the path — absolute or relative to the repo root, free text. The path names the folder the `shippEdd/` tree lives in (config `runs.dir` — the tree base, FPT-12: the ledger resolves at `<path>/shippEdd/runs/` and the loop mints run worktrees under `<path>/shippEdd/<branch path>`) — never a worktree inside it. Create the folder (it lands in the confirmation gate):
 
   ```bash
   mkdir -p <path>
@@ -226,7 +226,9 @@ Facts first (step 1 gathered them): how many linked worktrees, and their common 
 - **Option 3**: branch mode.
 - **Option 4**: the documented defaults — write nothing (absent keys are the defaults).
 
-Persist per the persistence rules — non-default choices only, merged into `<state>/config.json`: options 1/2 → `{"runs": {"mode": "worktrees", "dir": "<the named runs folder, repo-relative unless the user gave absolute>"}}`; option 3 → `{"runs": {"mode": "branch"}}`; option 4 → nothing. When `runs.dir` points inside the repo and is not already gitignored, append it to `.gitignore` (gate line: `append .gitignore — <dir> (runs home)`).
+Persist per the persistence rules — non-default choices only, merged into `<state>/config.json`: options 1/2 → `{"runs": {"mode": "worktrees", "dir": "<the named tree-base folder, repo-relative unless the user gave absolute>"}}`; option 3 → `{"runs": {"mode": "branch"}}`; option 4 → nothing. When `runs.dir` points inside the repo and is not already gitignored, append it to `.gitignore` (gate line: `append .gitignore — <dir> (tree base)`).
+
+**The tree's ignore entry (FPT-10).** The advisory `shippEdd/` tree must never dirty `git status` on any repo shape, so after the placement resolves — on options 1–4 AND the skip-the-wizard escape — compute where the tree will live (`<runs.dir>/shippEdd/` when `runs.dir` is written, else `<detected worktrees folder>/shippEdd/` when linked worktrees exist, else `shippEdd/` at the repo root) and test it with `git check-ignore -q <tree path>`; when the tree is inside the repo and NOT ignored, append its repo-relative path to `.gitignore` (gate line: `append .gitignore — <tree path> (shippEdd tree — advisory run state)`). Worktrees repos are usually already covered by their `02-worktrees/*` rule (the test stays silent, nothing is appended); branch-mode repos get the repo-root `shippEdd/` entry. Nothing else changes on the auto path — no folder is created, no worktree, no config key (WIZ-04 stands).
 
 Then the landing question:
 
@@ -309,9 +311,11 @@ I will create/modify:
     write    .pi/planning.json   (only the non-default keys chosen) — or: none, all defaults
     write    <state>/config.json (toggles [+ harness] [+ github mirror: host/account/repo] [+ runs placement] [+ disposition])
     append   AGENTS.md — "## Workflow" block   (or: merge — block already exists)
-  RUNS   (only when applicable — placement created the runs folder)
-    create   <path>   — the runs folder (mkdir -p; a plain folder — never a git worktree)
-    append   .gitignore — <dir> (runs home)
+  RUNS   (only when applicable — options 1/2 created the tree's base folder)
+    create   <path>   — the shippEdd tree's base folder (mkdir -p; a plain folder — never a git worktree)
+    append   .gitignore — <dir> (tree base)        — only when inside the repo and not already ignored
+  TREE   (every path — the advisory shippEdd/ tree must never dirty git status; FPT-10)
+    append   .gitignore — <tree path>              — only when git check-ignore -q reports the tree un-ignored
   GIT
     commit   "chore: shippEdd setup"   |   append .gitignore entry
 
@@ -357,10 +361,10 @@ If `.pi/planning.json` already exists, merge: update only the keys decided in th
 
 If state markers already exist when you reach step 1, skip the fresh wizard:
 
-1. Report what was found: state dir, the harness question from step 3b (asked again every run — recommend the harness whose dir shows wired personas), a persona check via `scripts/wire-agents.sh <harness> --dry-run` (missing or differing personas), and a skeleton check listing any missing template files.
+1. Report what was found: state dir, the harness question from step 3b (asked again every run — recommend the harness whose dir shows wired personas), a persona check via `scripts/wire-agents.sh <harness> --dry-run` (missing or differing personas), and a skeleton check listing any missing template files; a tree-ignore check — `git check-ignore -q <tree path>` (the tree resolved exactly as step 4b does) — reporting when the advisory `shippEdd/` tree is inside the repo but un-ignored
 2. ```
    ❓ Repair the skeleton and wire missing personas?
-     ➡️ 1. yes — create only the missing files (a differing persona gets a diff and a replace-or-keep choice first)
+     ➡️ 1. yes — create only the missing files (a differing persona gets a diff and a replace-or-keep choice first) and seed the tree's `.gitignore` entry when the check reported it missing
        2. no — leave everything as is
    ```
 3. Show the current config (state dir, model pins, toggles, runs placement, disposition, GitHub mirror) and offer to change any single setting — placement changes re-ask the step 4b questions — GitHub mirror changes re-ask the step 7 question. A harness change re-asks step 3b's question. When the config carries a stale `workflow.ui_safety_gate` (retired, phase 08 — todo 18), it is silently ignored by every consumer; the repair gate gains one line: `update   <state>/config.json — retirement note for the ignored ui_safety_gate` — the note lands as a top-level `"retired"` array, the stale key itself left in place (repair, never overwrite):
