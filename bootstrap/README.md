@@ -5,7 +5,7 @@
 ## When to reach for it
 
 - Starting shippEdd in any repo, greenfield or brownfield.
-- Adopting an existing planning state dir (`.planning/` or a GSD-style `.gsd/`) — the wizard detects markers and offers to adopt or rename.
+- Adopting an existing planning state dir (`.shippEdd/`, a legacy `.planning/`, or a GSD-style `.gsd/`) — the wizard detects markers and offers to adopt or rename.
 - Something feels off after cloning a repo that uses shippEdd — rerun it: it verifies the skeleton and repairs gaps without touching your content.
 
 ## Prerequisites
@@ -62,7 +62,7 @@ The old v1 key `github.mirror_issues` (a shipped-audit issue) is superseded by `
 
 **Retired key: `workflow.ui_safety_gate`** (retired phase 08, todo 18). It was declared but never consumed — UI safety is the confirmation every grilling round already ends with. Bootstrap no longer writes it (the recommended preset is research ON · UI phase OFF; `workflow.research` stays ON by default — absent = enabled). Existing configs' stale keys are silently ignored, and a bootstrap rerun adds a `retired` note to the config. Never re-add the key.
 
-**`.pi/planning.json`** (harness-level, repo root): `state_dir` (only when ≠ `.planning`) and `models.<role>` pins (only named roles — explicit opt-in overrides; see Model selection below). Absent file = all defaults.
+**`.pi/planning.json`** (harness-level, repo root): `state_dir` (only when ≠ `.shippEdd`) and `models.<role>` pins (only named roles — explicit opt-in overrides; see Model selection below). Absent file = all defaults.
 
 **Model selection** (HAR-11/HAR-12, todo 32). Foreground subagents inherit the session's current model — the personas are deliberately unpinned and carry no model configuration of their own. Dispatched (background) runs follow the **harness's saved default model**: with no `models.<role>` pin, no `--model` flag is passed and the run uses the default the harness itself persists — the convergent resolution order on every dispatchable harness is CLI flag > env var > saved default, and every major harness saves a `/model` choice from inside the session (pi `/model` then Ctrl+S; claude and codex plain `/model`; opencode `/models`). Switching models = saving the harness default once — after that, every prompt, foreground and background, uses the selected model. `models.<role>` pins are explicit opt-in overrides for a role that must not follow the saved default — applied at dispatch time via `dispatch.sh --model` (`dispatch-plan.sh` for executors), never in the persona file.
 
@@ -70,7 +70,7 @@ The old v1 key `github.mirror_issues` (a shipped-audit issue) is superseded by `
 
 ## It's working if
 
-- Running `.agents/skills/shippEdd/scripts/state-dir.sh` prints exactly one line — the state dir (`$PLANNING_DIR` → `.pi/planning.json` → `.planning`).
+- Running `.agents/skills/shippEdd/scripts/state-dir.sh` prints exactly one line — the state dir (`$PLANNING_DIR` → `.pi/planning.json` → `.shippEdd`, with a legacy `.planning` honored when that is what exists on disk).
 - The state dir contains `ROADMAP.md`, `STATE.md`, `REQUIREMENTS.md`, `config.json`, `README.md`, `todos/`, and `codebase/` (4 stubs) — phase templates live in the skill's `bootstrap/templates/`, never in the state dir.
 - `AGENTS.md` gained a `## Workflow` block naming the state dir and the "phases advance only via explicit skills" rule — with all prior content intact.
 - `.pi/planning.json` exists only if a non-default choice was made.

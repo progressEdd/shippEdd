@@ -39,7 +39,7 @@ Gather all of this quietly before asking anything:
 
 - **Repo root**: `git rev-parse --show-toplevel` (if this fails, treat as non-git and skip git/github steps later)
 - **Tracked files**: `git ls-files | wc -l` and a sample — enough to judge greenfield (empty/skeleton repo) vs brownfield (real code tracked)
-- **Existing workflow state**: dirs containing both `STATE.md` and `ROADMAP.md` — probe `.planning/` and `.gsd/` directly, plus `git ls-files | grep -E '(STATE|ROADMAP)\.md$'` for any git-tracked candidates
+- **Existing workflow state**: dirs containing both `STATE.md` and `ROADMAP.md` — probe `.shippEdd/`, a legacy `.planning/`, and `.gsd/` directly, plus `git ls-files | grep -E '(STATE|ROADMAP)\.md$'` for any git-tracked candidates
 - **`.pi/planning.json`**: exists? what `state_dir` / `models` keys does it carry?
 - **Wired agent dirs**: for each of `.pi/agents/`, `.opencode/agents/`, `.cursor/agents/`, `.codex/agents/`, `.claude/agents/`, `.gemini/agents/`, `.github/agents/` — note which of the four personas (`planner` / `researcher` / `executor` / `verifier`, as `.md` or `.toml`) already exist there. This evidence only sets the ➡️ recommendation on step 3b's harness question — the question itself is asked every run. (No `personas/` folder in this skill = dev install — see step 3b.)
 - **`$PLANNING_DIR`**: set in the environment?
@@ -57,7 +57,7 @@ Report a two-line summary of what you found (repo type, existing state, gh avail
     2. skip the wizard — apply every recommended default, show me what was applied, point me at the docs
 ```
 
-On **skip** (decision 13): no further questions are asked — every question resolves to its ➡️ recommendation (state dir `.planning` or the detected markers' recommendation; harness = step 1's wired-dir recommendation, pi on a fresh repo; toggles = recommended; placement = the detection's ➡️; disposition `pr`; models = the harness's saved default (no pins); git = commit; mirror = off). Walk steps 2–7 collecting those resolutions silently, then show the confirmation gate with the complete write list (ground rule 3 still holds — zero side effects before the gate), execute it, and show the applied summary:
+On **skip** (decision 13): no further questions are asked — every question resolves to its ➡️ recommendation (state dir `.shippEdd` or the detected markers' recommendation; harness = step 1's wired-dir recommendation, pi on a fresh repo; toggles = recommended; placement = the detection's ➡️; disposition `pr`; models = the harness's saved default (no pins); git = commit; mirror = off). Walk steps 2–7 collecting those resolutions silently, then show the confirmation gate with the complete write list (ground rule 3 still holds — zero side effects before the gate), execute it, and show the applied summary:
 
 ```
 Setup applied (wizard skipped — every recommended default):
@@ -90,11 +90,11 @@ Discovery order — stop at the first case that applies:
     2. no — keep it env-only (you must export it every session)
 ```
 
-**c. State markers found (STATE.md + ROADMAP.md together) in `.planning/`, `.gsd/`, or a git-tracked dir:**
+**c. State markers found (STATE.md + ROADMAP.md together) in `.shippEdd/`, a legacy `.planning/`, `.gsd/`, or a git-tracked dir:**
 ```
 ❓ Adopt `<dir>` as the shippEdd state dir?
   ➡️ 1. adopt, keep the name `<dir>` (persist to .pi/planning.json)
-    2. adopt, but rename to `.planning` (git mv — keeps history)
+    2. adopt, but rename to `.shippEdd` (git mv — keeps history)
     3. ignore it, choose a fresh location → case d
 ```
 Adopting GSD-style state is safe — shippEdd templates are near-verbatim descendants; only fill gaps.
@@ -102,11 +102,11 @@ Adopting GSD-style state is safe — shippEdd templates are near-verbatim descen
 **d. Fresh (nothing found):**
 ```
 ❓ Where should workflow state live?
-  ➡️ 1. `.planning` (default)
+  ➡️ 1. `.shippEdd` (default)
     2. custom path
 ```
 
-Persist `state_dir` to `.pi/planning.json` **only** if the resolved dir ≠ `.planning`.
+Persist `state_dir` to `.pi/planning.json` **only** if the resolved dir ≠ `.shippEdd`. A repo still on the legacy `.planning` default needs no pin — `state-dir.sh` honors that folder as a fallback read (FPT-01); moving it to `.shippEdd` is the port script's job (`scripts/port-to-shippedd.sh`, owner-run, phase 13) — never something this wizard does on its own.
 
 ## Step 3 — SKELETON (planned now, written after confirmation)
 
@@ -342,7 +342,7 @@ This repo runs **shippEdd** — a phase loop (discuss → research → plan → 
 
 | Choice | Written to | When |
 |---|---|---|
-| state dir ≠ `.planning` | `.pi/planning.json` → `state_dir` | only non-default |
+| state dir ≠ `.shippEdd` | `.pi/planning.json` → `state_dir` | only non-default |
 | model pins (explicit opt-in overrides) | `.pi/planning.json` → `models.<role>` | only named roles — absent = the harness's saved default |
 | workflow toggles | `<state>/config.json` → `workflow` | always (explicit values) |
 | harness (named, non-pi) | `<state>/config.json` → `harness` | only a named harness other than pi; pi = absent default |
