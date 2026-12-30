@@ -87,6 +87,11 @@
 # telling the new chain (FPT-01/02, todo 31). The sandbox's own .planning fixtures
 # stay verbatim — they are the explicit legacy name now, so cases 1–27 exercise
 # the fallback read on every run.
+# Phase 14 adds (33) the graduation-stamp guard: review's ship sweep names the
+# five stamp fields (status: delivered + delivered_by/_date/_pr/_evidence) and
+# both field guards (bare-number PR, never re-stamp a delivered todo) — a
+# narrow stamp-fields-only guard; the capture rules deliberately carry no
+# word-matching guard (TLQ-04/07, todo 35 — phase 14 decision 13).
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -1285,6 +1290,19 @@ if [ -d "$B/.planning" ] && [ ! -e "$B/.shippEdd" ] && [ "$(cd "$B" && bash "$re
   ok "--skip-state-dir leaves .planning in place — still honored through the fallback read (this repo's own at-ship shape)"
 else
   bad "--skip-state-dir touched the state dir"
+fi
+
+echo "case 33 — graduation-stamp guard: review's ship sweep names the five stamp fields and both field guards (TLQ-04, todo 35)"
+if grep -qF 'status: delivered' "$skill_src/review/SKILL.md" \
+   && grep -qF 'delivered_by:' "$skill_src/review/SKILL.md" \
+   && grep -qF 'delivered_date:' "$skill_src/review/SKILL.md" \
+   && grep -qF 'delivered_pr:' "$skill_src/review/SKILL.md" \
+   && grep -qF 'delivered_evidence:' "$skill_src/review/SKILL.md" \
+   && grep -qF 'moves without re-stamping' "$skill_src/review/SKILL.md" \
+   && grep -qF 'bare number, never' "$skill_src/review/SKILL.md"; then
+  ok "review's ship sweep spells the graduation stamp — the five fields (status: delivered, delivered_by, delivered_date, delivered_pr, delivered_evidence) plus both guards (never re-stamp, PR stored bare)"
+else
+  bad "graduation-stamp prose missing from review/SKILL.md"
 fi
 
 echo
