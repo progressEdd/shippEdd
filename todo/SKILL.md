@@ -14,7 +14,7 @@ You are the intake valve of the phase loop. Work is flowing — a plan is being 
 
 1. **Intake never blocks** — mode A asks at most **one** clarifying question, and only when the note names nothing actionable. Slug, area, and severity are always inferred or defaulted silently — never questions. The step-5 phase-plan offer is the one standing exception, and it fires only after the todo is safely on disk — a question that cannot lose the capture cannot block it. A parked idea is not worth an interrogation.
 2. **Promote never edits an existing phase** — it appends exactly one new phase: new ROADMAP rows, one new folder, todos left in `todos/pending/` (they graduate at review's ship sweep, not here). Live phases, their artifacts, and ROADMAP history are not touched; STATE.md is updated only when it points at nothing.
-3. **Plain files are the state** — a todo's presence in `todos/pending/` is the truth; `/skill:review`'s ship sweep moves delivered todos to `todos/done/` — that move is the record (done/ means delivered by a shipped phase, not planned by one). No session memory anywhere: every mode re-reads the dir.
+3. **Plain files are the state** — a todo's presence in `todos/pending/` is the truth; `/skill:review`'s ship sweep moves delivered todos to `todos/done/` and stamps the move's record into the moved file's frontmatter (`status: delivered` + the `delivered_*` fields). The move is the record; the stamp is its receipt: location stays the primary truth every mode consults — an absent `status` reads as pending, and capture never writes it (done/ means delivered by a shipped phase, not planned by one). No session memory anywhere: every mode re-reads the dir.
 4. **Copy, don't generate** — todos come from the PENDING-TODO template, phase scaffolds from the skill's `bootstrap/templates/`, with placeholders filled. Capture never invents structure, and never invents content: the Problem/Solution/Research/Decisions sections record only what the conversation already established — an absent section keeps its placeholder.
 5. **Recommend and stop** — the skill ends by naming the next command. Never run it yourself. One exception: an explicit **yes** to mode A's phase-plan offer hands off to promote + `/skill:define` — that yes is the invitation.
 
@@ -54,7 +54,47 @@ Zero ceremony: infer everything you can from the note and the conversation aroun
 - **Files** — every path the note or its conversation names, listed verbatim with an optional `:line` or `:start-end` suffix (`api/routers/llm.py:231-234`); they land in the `files` list, the **last** key of the frontmatter. No path named → `files: none`.
 - **NN** — next todo number: one more than the highest `NN-*` filename across `todos/pending/` **and** `todos/done/` (both — shipped todos graduate to done/ at review's ship sweep and keep their numbers forever, same law as shipped phases), zero-padded to two digits. Start at 01 when both are empty.
 
-**3. Write the todo.** Copy the template — source `.agents/skills/shippEdd/bootstrap/templates/todos/PENDING-TODO.md` (the skill's own templates; there is no state-dir copy). If it is missing, stop and recommend rerunning `/skill:bootstrap` (it repairs the skill folder's templates without touching existing content). Write it as `<state>/todos/pending/<NN>-<slug>.md`. Fill the frontmatter: `name` = slug, `captured` = today's date, `what` = the note (one line), `severity` = the inferred severity, `context` = one line a future session could act on without re-deriving anything, and `files` **last** — one list item per named path with its optional `:line`/`:start-end` suffix, `files: none` when no path is named. Then fill the four body sections **from the conversation that produced the note — never invented**: **Problem** (why it matters / what's broken or missing), **Solution** (the fix as currently imagined), **Research** (findings already in hand — paths, commands, verified facts, source links; banked research is why this section exists), **Decisions** (choices already settled that a future session must not reopen, one per line). A section with nothing behind it keeps its template placeholder (`not stated` / `none`) — an honest empty beats a fabricated full. Drop the template's HTML comment.
+**3. Write the todo.** Copy the template — source `.agents/skills/shippEdd/bootstrap/templates/todos/PENDING-TODO.md` (the skill's own templates; there is no state-dir copy). If it is missing, stop and recommend rerunning `/skill:bootstrap` (it repairs the skill folder's templates without touching existing content). Write it as `<state>/todos/pending/<NN>-<slug>.md`. Fill the frontmatter: `name` = slug, `captured` = today's date, `what` = the note (one line), `severity` = the inferred severity, `context` = one line a future session could act on without re-deriving anything, and `files` **last** — one list item per named path with its optional `:line`/`:start-end` suffix, `files: none` when no path is named.
+
+Then fill the four body sections **from the conversation that produced the note — never invented**: the template's placeholders state each section's shape demand, co-located with the section it governs; this step spells the same bar once, as completion criteria.
+
+**The capture bar — a section counts as filled only when every demand below holds:**
+
+- **Research is discrete bullets, one standalone fact per bullet** — a path with its `:line`/`:start-end` span, a command with its verified output, a dated verified fact, a source link; one dense paragraph is a failed capture.
+- **Every code claim carries the `file:line` it was verified at** — code-verified, not remembered.
+- **Every choice the conversation settled is a Decisions row, one per line** — a settled choice lands in Decisions even when it also shapes Solution; Solution prose never carries a settled choice alone.
+- **An unknown is written as an unknown** — its own bullet, flagged as unknown, never silently dropped or smoothed into a fact.
+- **Problem restates the symptom with its named artifacts** — the paths, the commands, the user's own words — so a future session sees it without the conversation.
+- **Honest empties stand** — `not stated` / `none` are correct answers for a section with nothing behind it.
+
+Good is a future session opening the file cold and holding the whole symptom, every code-verified fact, and every settled choice without re-reading the conversation. Crap is the dense paragraph, the settled choice buried in Solution, the empty Decisions beside a conversation that settled things.
+
+A generic worked sample, shape only — the conversation supplies the real content:
+
+```markdown
+## Problem
+
+Users report the logout button lands back on the logged-in dashboard: `POST /logout` clears the session (`src/auth/routes.py:231-234`), but the redirect target is the request's `Referer` — which still points at the dashboard.
+
+## Solution
+
+not stated
+
+## Research
+
+- `src/auth/routes.py:231-234` — the logout handler: session cleared, then `redirect(request.headers.get("Referer", "/"))`; no allow-list on the target
+- `web/templates/base.html:58` — the logout form posts from every page, so the `Referer` is whatever page the user was on
+- Verified by hand 2026-03-04: `curl -i -X POST http://localhost:8080/logout` returns `302` to the referring page with a cleared `Set-Cookie` — the cookie is gone, the landing page is wrong
+- Unknown: whether the SSO provider's own logout endpoint must also be called — nothing in `src/` references it, but its docs are unread
+
+## Decisions
+
+- The logout redirect target is an allow-list of app routes, never the raw `Referer` — settled at triage
+```
+
+A section with nothing behind it keeps its template placeholder (`not stated` / `none`) — an honest empty beats a fabricated full; the bar raises the extraction floor, never the invention ceiling.
+
+Drop the template's HTML comment.
 
 **4. Reply in exactly one line:**
 
