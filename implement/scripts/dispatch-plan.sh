@@ -59,7 +59,8 @@ wt_base="$("$shared/runs-dir.sh" worktree-base)"
                                                # the on-disk shippEdd/ tree but never a parent; the mirror formula itself is unchanged
 agent="shippEdd/implement/phase-$slug_dir"     # ONE implement branch per phase (CCS-01, todo 25):
                                                # forked from the landing branch, shared sequentially by
-                                               # the phase's plans, merged back once, then deleted —
+                                               # the phase's plans, merged back once — branch and worktree
+                                               # survive it, the owner's test spot (todo 37) —
                                                # never agent/…, never a target suffix
 tgt_wt="$wt_base/$agent"                       # the worktree mirrors the branch path (CCS-01)
 wt_ctx="$tgt_wt"   # CCS-03: the executor's work context (worktrees mode default)

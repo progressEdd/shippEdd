@@ -25,7 +25,7 @@ You are the orchestrator for the verify→ship half of the phase loop. You dispa
 
 4. **Gaps route through implement** — a gap becomes a fix plan (`NN-FX1-PLAN.md`, …) that `/skill:implement` dispatches and merges back like any wave; then the user re-runs `/skill:review` to re-verify. Keeping fixes out of review keeps the judge out of the implementation.
 5. **Ship is gated** — shipping happens only on `## VERIFICATION PASSED` with zero unaccepted gaps. A gap the user explicitly accepts, with a reason, is recorded in VERIFICATION.md under `## Accepted gaps` and stops counting against the gate.
-6. **Review owns the ship-time git surface** — commit tracked state-dir changes, sync the vendored suite copy to the phase's landing head ahead of the sweep (item 3c — the subtree sync touches the vendored prefix only, never the phase PR), tick ROADMAP, and (only if `gh` and a remote exist) compose the phase PR's final body and run the mirror sweep. Review NEVER merges the PR and never opens a second one — the user's merge is the final review gate (todo 17, decision 12). Whether the state dir is tracked was bootstrap's decision: test with `git check-ignore`, never force-add an ignored state dir.
+6. **Review owns the ship-time git surface** — commit tracked state-dir changes, sync the vendored suite copy to the phase's landing head ahead of the sweep (item 3c — the subtree sync touches the vendored prefix only, never the phase PR), offer — never perform unprompted — the removal of surviving phase branches and worktrees (item 4b), tick ROADMAP, and (only if `gh` and a remote exist) compose the phase PR's final body and run the mirror sweep. Review NEVER merges the PR and never opens a second one — the user's merge is the final review gate (todo 17, decision 12). Whether the state dir is tracked was bootstrap's decision: test with `git check-ignore`, never force-add an ignored state dir.
 7. **Recommend and stop** — nothing auto-fires. The skill ends by naming the next command (`/skill:implement`, `/skill:define`, or `/skill:todo`). Never run it yourself.
 
 ## Step 0 — resolve the state dir
@@ -177,6 +177,24 @@ Runs only on `## VERIFICATION PASSED` or "every gap accepted" — never with an 
    ```
 
    You write the stamp in the same pass that moves the file — you edit and move, no script does this. Two guards, both load-bearing: a todo already carrying `status: delivered` moves without re-stamping — its first record stands (a re-run sweep, a hand-moved-then-restored file); and the PR is stored bare (`delivered_pr: 198`), never `#198` — a number a cold reader can grep. The stamp is purely additive and never blocks the ship: a moved todo with no frontmatter at all (hand-rolled) still moves, the stamp skipped; a pre-stamp done todo keeps reading as not-recorded — absence means not recorded, never an error; a repo on an older vendored suite keeps the pure `mv` until it pulls this update. Capture never writes these fields: they are written at the move only, and an absent `status` reads as pending (the absent-means-default law) — location, `todos/pending/` vs `todos/done/`, remains the primary truth every skill consults, and the stamp is the record a cold reader meets first inside the done file. `todos/done/` means delivered-by-a-shipped-phase: todos stay in `todos/pending/` for the phase's whole life — through planning, execution, gap loops, and FX re-opens — and only this green-ship sweep moves them. Accepted gaps don't hold a todo back (it moves, and the receipt notes the acceptance); a file already gone (moved by hand, or the id was never banked) is skipped silently. The moves and the stamps ride the item-5 ship-mutations commit; after the moves, grep each moved file for `^status: delivered` and report it — the receipt's todos line reads `(stamped)` when every moved file carries the record, `(stamp skipped: <ids>)` when one does not — the move stands either way, and the ship never blocks on a stamp.
+
+4b. **Survivor cleanup offer — branches and worktrees outlive the phase** (todo 37, TBS-03/04/05). merge-back deletes nothing at phase end: the phase's implement branch survives, and its worktree survives checked out at the phase head — the owner's manual-test spot (merge-back's receipt named it). Now offer the cleanup, in the question format (ground rule 3). List the survivors first — the phase's own pair plus every older one:
+
+   ```bash
+   git branch --list 'shippEdd/implement/phase-*'
+   git worktree list --porcelain   # worktree mode only — branch mode has no worktrees, branches only
+   ```
+
+   (filter the worktree list to entries whose branch is a `shippEdd/implement/phase-*` ref; the main checkout is not a survivor.) If nothing survives, skip the offer — the receipt reads `—`.
+
+   ```
+   ❓ Phase branches and worktrees survive merge-back — clean up?
+     ➡️ 1. keep them — you remove them by hand when done (git worktree remove <path>; git branch -d <branch>)
+       2. remove — delete the listed pairs now
+   ```
+
+   On **yes** — for each listed pair: `git worktree remove <path>` first (never `--force`: a dirty worktree is named, skipped, and its branch kept), then `git branch -d <branch>` (the safe delete; a branch `-d` refuses is named and kept — never `-D`). On **no**, or anything that isn't a yes — nothing changes. Review never removes a branch or worktree unprompted: accumulation is the owner's to manage, and this offer is the suite's only stance on it (TBS-05). The removals touch refs and the worktree tree only — nothing to commit; the receipt's cleanup line records the outcome.
+
 5. **Commit the ship mutations** — same tracked check as (1): `git add -- <state>` and, if anything staged, `git commit -m "chore(<NN>-<slug>): ship — tick roadmap"`.
 6. **Archive offer (cadence-gated, suggested — never automatic)** — after the roadmap tick (step 2), count the shipped phases and offer the history prune when the cadence hits:
 
@@ -265,6 +283,7 @@ Phase <NN>-<slug> — shipped
   commits   <k> (the phase's merge and docs commits)
   refresh   <"vendored copy → landing-head parity (selftest re-run)", "— (already at parity)", or "— (nothing to refresh: downstream / <reason>)">
   todos     <ids moved to todos/done/ — e.g. "14–21 → todos/done/ (stamped)", or "—">
+  cleanup   <"removed <n> branch+worktree pair(s)" | "kept — owner's call" | "removed <n>, kept <m> (named: <dirty worktrees / refused deletes>)" | "— (nothing surviving)">
   archive   <"R<k> — phases <first>..<last>", or "—">
   PR        <url — final body composed (Summary / Evidence / Merge Danger); awaiting the user's merge, or "— (no PR: <reason>)">
   mirror    <"parent #<N> closed · verdict posted · milestone closed", or "—">
