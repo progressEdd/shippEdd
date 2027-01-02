@@ -30,7 +30,7 @@ You are the orchestrator for the verify→ship half of the phase loop. You dispa
 
 ## Step 0 — resolve the state dir
 
-Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
+Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/shippEdd.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
 
 If that dir lacks both `STATE.md` and `ROADMAP.md`, no workflow state exists. Say:
 
@@ -69,7 +69,7 @@ Resolve `home="$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)"` (confi
 
 The completion contract is canonical — composed from the shared `prompts/completion-contract.md`, the same skeleton define's research prompts compose from; only the parameters differ. If `.agents/skills/shippEdd/bootstrap/personas/verifier.md` is missing, stop and say so — the suite's personas travel inside the bootstrap skill (`bootstrap/personas/` — the canonical copy; wiring only ever copies outward).
 
-Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-<slug>/<id>.prompt.md --state-dir $home/<NN>-<slug> --role verifier`, passing `--model <id>` **only if** `.pi/planning.json` has a `models.verifier` pin naming a concrete model id — an explicit opt-in override. With no pin, pass no flag: the run follows the harness's saved default model (HAR-11).
+Dispatch with `bash .agents/skills/shippEdd/scripts/dispatch.sh <id> $home/<NN>-<slug>/<id>.prompt.md --state-dir $home/<NN>-<slug> --role verifier`, passing `--model <id>` **only if** `.pi/shippEdd.json` has a `models.verifier` pin naming a concrete model id — an explicit opt-in override. With no pin, pass no flag: the run follows the harness's saved default model (HAR-11).
 
 Report dispatch.sh's output line to the user verbatim, e.g.:
 

@@ -32,7 +32,7 @@ You are the orchestrator for the execution half of the phase loop. The phase's p
 
 ## Step 0 — resolve the state dir
 
-Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
+Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/shippEdd.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
 
 If that dir lacks both `STATE.md` and `ROADMAP.md`, no workflow state exists. Say:
 
@@ -87,7 +87,7 @@ merge:   master at phase end — one PR (disposition: pr)
    bash <this skill's folder>/scripts/dispatch-plan.sh NN-YY <state>/phases/<NN>-<slug>/NN-YY-PLAN.md <target> --summary-template <resolved-template> [--model <id>]
    ```
 
-   passing `--model <id>` **only if** `.pi/planning.json` has a `models.executor` pin naming a concrete model id — an explicit opt-in override; with no pin the run follows the harness's saved default model (HAR-11). Recovery re-dispatches add `--force` (reuses the surviving worktree/branch) and `--fix-instructions <file>`. Report the output lines verbatim (`dispatched …`, `worktree …`, `attempt n/3`).
+   passing `--model <id>` **only if** `.pi/shippEdd.json` has a `models.executor` pin naming a concrete model id — an explicit opt-in override; with no pin the run follows the harness's saved default model (HAR-11). Recovery re-dispatches add `--force` (reuses the surviving worktree/branch) and `--fix-instructions <file>`. Report the output lines verbatim (`dispatched …`, `worktree …`, `attempt n/3`).
 3. **Auto mode**: in the same visit, watch the run to resolution —
 
    ```

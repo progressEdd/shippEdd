@@ -221,9 +221,10 @@ if [ "$skip_state" -eq 0 ] && [ -d "$old_state" ]; then
     fi
     receipt "state   $old_state → $new_state"
   fi
-  if [ -f .pi/planning.json ] && grep -q "\"state_dir\"[[:space:]]*:[[:space:]]*\"$old_state\"" .pi/planning.json; then
-    run "sed -i state_dir $old_state → $new_state (.pi/planning.json)" sed -i -E "s/(\"state_dir\"[[:space:]]*:[[:space:]]*\")$old_state(\")/\1$new_state\2/" .pi/planning.json
-    receipt "config  .pi/planning.json state_dir → $new_state"
+  cfgjson=".pi/shippEdd.json"; [ -f "$cfgjson" ] || cfgjson=".pi/planning.json"   # dual-read mirrors state-dir.sh: new name first, old name as the transitional fallback (TBS-02); the sed edits whichever file exists, in place — the repo renames its own file when it pulls the suite
+  if [ -f "$cfgjson" ] && grep -q "\"state_dir\"[[:space:]]*:[[:space:]]*\"$old_state\"" "$cfgjson"; then
+    run "sed -i state_dir $old_state → $new_state ($cfgjson)" sed -i -E "s/(\"state_dir\"[[:space:]]*:[[:space:]]*\")$old_state(\")/\1$new_state\2/" "$cfgjson"
+    receipt "config  $cfgjson state_dir → $new_state"
   fi
   state="$("$here/state-dir.sh")"      # resolves the new folder now — the fallback read is no longer needed
   cfg="$root/$state/config.json"
