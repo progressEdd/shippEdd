@@ -1,6 +1,6 @@
 ---
 name: todo
-description: Park stray work mid-flow without derailing — a note plus any research already sitting in the conversation becomes a numbered todo under todos/pending/ (frontmatter + problem/solution/research/decisions). Every capture closes with one offer to start planning it as a phase right away; or promote a batch of parked todos into a real roadmap phase in one shot (folder, roadmap entry, seeded context, todos moved to done). Run /skill:todo <note> anytime, or /skill:todo --promote when the todos pile up.
+description: Park stray work mid-flow without derailing — a note plus any research already sitting in the conversation becomes a numbered todo under todos/pending/ (frontmatter + problem/solution/research/decisions). Every capture closes with one offer to start planning it as a phase right away; or promote a batch of parked todos into a real roadmap phase in one shot (folder, roadmap entry, seeded context, todos moved to done). Run /skill:todo <note> anytime, or /skill:todo --promote when the todos pile up — promote mints the phase and then runs the define flow on it, same session.
 disable-model-invocation: true
 ---
 
@@ -16,11 +16,11 @@ You are the intake valve of the phase loop. Work is flowing — a plan is being 
 2. **Promote never edits an existing phase** — it appends exactly one new phase: new ROADMAP rows, one new folder, todos left in `todos/pending/` (they graduate at review's ship sweep, not here). Live phases, their artifacts, and ROADMAP history are not touched; STATE.md is updated only when it points at nothing.
 3. **Plain files are the state** — a todo's presence in `todos/pending/` is the truth; `/skill:review`'s ship sweep moves delivered todos to `todos/done/` and stamps the move's record into the moved file's frontmatter (`status: delivered` + the `delivered_*` fields). The move is the record; the stamp is its receipt: location stays the primary truth every mode consults — an absent `status` reads as pending, and capture never writes it (done/ means delivered by a shipped phase, not planned by one). No session memory anywhere: every mode re-reads the dir.
 4. **Copy, don't generate** — todos come from the PENDING-TODO template, phase scaffolds from the skill's `bootstrap/templates/`, with placeholders filled. Capture never invents structure, and never invents content: the Problem/Solution/Research/Decisions sections record only what the conversation already established — an absent section keeps its placeholder.
-5. **Recommend and stop** — the skill ends by naming the next command. Never run it yourself. One exception: an explicit **yes** to mode A's phase-plan offer hands off to promote + `/skill:define` — that yes is the invitation.
+5. **Recommend and stop** — the skill ends by naming the next command. Never run it yourself. Two exceptions, both promote-side: an explicit **yes** to mode A's phase-plan offer hands off to promote + `/skill:define` — that yes is the invitation; and promote's own tail — every path into mode B ends — execute the define flow on the newly minted phase (read `.agents/skills/shippEdd/define/SKILL.md`, follow it from step 0). A promote that ends at a recommendation is the defect todo 38 removes.
 
 ## Step 0 — resolve the state dir
 
-Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
+Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/shippEdd.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
 
 If that dir lacks both `STATE.md` and `ROADMAP.md`, no workflow state exists. Say:
 
@@ -111,7 +111,7 @@ captured → todos/pending/<NN>-<slug>.md (<area>, <severity>)
 ```
 
 - **No, or anything that isn't a yes** → stop. No follow-up, no hints, nothing else — the user was mid-flow; give them their flow back.
-- **Yes** → run mode B with this todo as the only selection — skip mode B's listing and its multi-select question (the user just answered it), run steps 3–5 — then, instead of recommending `/skill:define`, execute the define flow on the new phase (rule 5's one exception: that yes is the invitation). The todo's Research and Decisions ride along via the CONTEXT seeding (mode B step 4.4).
+- **Yes** → run mode B with this todo as the only selection — skip mode B's listing and its multi-select question (the user just answered it), run steps 3–5 — whose tail then executes the define flow on the new phase, exactly as every path into mode B does (rule 5's exceptions: that yes was the invitation; promote always ends in define). The todo's Research and Decisions ride along via the CONTEXT seeding (mode B step 4.4).
 
 ## Mode B — PROMOTE (the batch graduation)
 
@@ -164,7 +164,7 @@ Phase <NN>-<slug> promoted
   roadmap   Phase <NN> appended (unchecked) · Next up <unchanged: <live phase> | now <NN>-<slug>>
   folder    phases/<NN>-<slug>/ scaffolded · CONTEXT seeded with <k> todo row(s)
   state     <untouched — <live phase> still holds focus | → /skill:define>
-Next: `/skill:define` — for <the first unchecked phase> (that's <NN>-<slug> itself, or the live phase it queued behind) — in a fresh session (clear this context first; everything durable is on disk).
+  define    executing now — the define flow runs on <NN>-<slug> in this session
 ```
 
-Then stop (rule 5) — unless mode B ran as mode A's handoff, in which case the define flow begins immediately instead of being recommended. todo's whole contribution to flow control is that last line.
+Then — on EVERY path into mode B (`--promote`, a bare invocation with todos pending, mode A's handoff) — execute the define flow on the phase promote just minted: read `.agents/skills/shippEdd/define/SKILL.md` and follow it from step 0 (rule 5's second exception; TBS-06). The promote receipt is not a stopping point — a promote that ends at a recommendation is the defect todo 38 removes. Define picks up from the seeded CONTEXT: the todos' banked research and pre-settled rows are its input, and its grilling never re-asks what the todos settled. todo's whole contribution to flow control is that handoff.

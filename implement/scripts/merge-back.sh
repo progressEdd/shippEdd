@@ -8,9 +8,11 @@
 # Attempts are bounded (2 retries / 3 per agent-branch generation, AUTO-04),
 # counted in the runs ledger (<tree>/runs); a fresh generation (dispatch-plan.sh re-forks the
 # branch) resets the count. Idempotent: an already-landed merge exits 0
-# without burning an attempt. After a clean merge: per-target worktree
-# removed, branch deleted via `git -C <target checkout> branch -d` (AUTO-01:
-# the safe -d verifies ancestry against that checkout's HEAD — never -D).
+# without burning an attempt. After a clean merge: NOTHING is deleted — the phase
+# branch and its worktree survive, checked out at the phase head, the owner's
+# manual test spot; removal (git worktree remove + git branch -d) is the owner's
+# call, offered by review's ship sweep and never performed there unprompted
+# (todo 37 supersedes AUTO-01's delete-at-phase-end contract — TBS-03/TBS-04).
 #
 # Usage: merge-back.sh <state-dir> <NN> <slug> <target-branch>
 set -euo pipefail
@@ -53,7 +55,13 @@ takeaways() {  # todo 17, decision 10: the PR's initial body — mechanical SUMM
 git rev-parse --verify --quiet "refs/heads/$target" >/dev/null \
   || { echo "HALT: target branch '$target' not found" >&2; exit 1; }
 
-# Idempotence first: already landed → nothing to do, no attempt burned.
+# Idempotence first: already landed → nothing to do, no attempt burned. The agent
+# branch now SURVIVES the merge (todo 37), so ancestry is checked first — a merged
+# branch that is still present is landed, not a merge to run.
+if git merge-base --is-ancestor "$agent" "$target" 2>/dev/null; then
+  echo "landed $agent → $target (already merged — nothing to do)"
+  exit 0
+fi
 if ! git rev-parse --verify --quiet "refs/heads/$agent" >/dev/null; then
   if git log "$target" --merges --grep "merge($agent):" -1 --format=%H 2>/dev/null | grep -q .; then
     echo "landed $agent → $target (already merged — nothing to do)"
@@ -114,11 +122,7 @@ if [ "$disposition" = pr ]; then
     if [ -n "$remote" ] && git push "$remote" "$agent" 2>/dev/null; then
       echo "PR unavailable: $why (disposition: pr) — branch pushed; open the PR by hand"
       echo "  compare: $(compare_url)"
-      echo "  branch $agent pushed to $remote; branch kept (PR head)"
-      if [ -n "$agent_wt" ]; then
-        git worktree remove "$agent_wt" || true
-        git worktree prune
-      fi
+      echo "  branch $agent pushed to $remote; branch kept (PR head); worktree kept${agent_wt:+ — manual-test spot: $(disp "$agent_wt")}"
       exit 0
     fi
     echo "PR unavailable: $why (disposition: pr) — nothing merged, nothing deleted"
@@ -171,12 +175,7 @@ $closes"
         --title "Phase $nn-$slug: merge into $target" \
         --body "$body")" \
     || pr_fallback "gh pr create failed"
-  if [ -n "$agent_wt" ]; then
-    git worktree remove "$agent_wt" \
-      || { echo "HALT: worktree $agent_wt is not clean to remove — inspect it, remove it manually, then delete branch $agent" >&2; exit 1; }
-    git worktree prune
-  fi
-  echo "PR $url — branch $agent pushed to $remote (disposition: pr); worktree removed; branch kept (PR head); single landing PR — review composes the final body at ship"
+  echo "PR $url — branch $agent pushed to $remote (disposition: pr); branch kept (PR head); worktree kept${agent_wt:+ — manual-test spot: $(disp "$agent_wt")}; single landing PR — review composes the final body at ship; cleanup is the owner's call (offered at review's ship sweep)"
   exit 0
 fi
 if [ "$mode" = branch ]; then
@@ -191,14 +190,7 @@ if ! git -C "$wt" merge --no-ff --no-edit "$agent" -m "merge($agent): phase $nn-
   echo "CONFLICT: $agent stranded — worktree $(disp "${agent_wt:-$tgt_dir}") (implement branch checkout), target $target. Recover: merge $agent into $target by hand in $wt, or resolve the collision and re-dispatch the plan." >&2
   exit 1
 fi
-if [ -n "$agent_wt" ]; then
-  git worktree remove "$agent_wt" \
-    || { echo "HALT: worktree $agent_wt is not clean to remove — inspect it, remove it manually, then delete branch $agent" >&2; exit 1; }
-fi
-git worktree prune
-git -C "$wt" branch -d "$agent" \
-  || { echo "HALT: branch $agent could not be deleted after merge — inspect manually" >&2; exit 1; }
-echo "merged $agent → $target ($(git rev-parse --short "$target")) · worktree removed · branch $agent deleted"
+echo "merged $agent → $target ($(git rev-parse --short "$target")) · branch kept · worktree kept${agent_wt:+ — manual-test spot: $(disp "$agent_wt") (cd in and test; cleanup is the owner’s call: git worktree remove + git branch -d)}"
 if [ -x "$mirror" ]; then
   bash "$mirror" "$state" "$nn" "$slug" close-plan "$target" >&2 || true   # MIR-06: guarded, state-checked, idempotent, never-block
 fi

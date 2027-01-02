@@ -31,7 +31,7 @@ All paths below are relative to this skill's folder (`templates/`, `personas/`, 
 
 ## Step 0 — resolve the state dir
 
-Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk). That is the *current* resolution; step 2 below may decide to change what gets persisted.
+Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/shippEdd.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk). That is the *current* resolution; step 2 below may decide to change what gets persisted.
 
 ## Step 1 — DETECT (facts, not questions)
 
@@ -40,7 +40,7 @@ Gather all of this quietly before asking anything:
 - **Repo root**: `git rev-parse --show-toplevel` (if this fails, treat as non-git and skip git/github steps later)
 - **Tracked files**: `git ls-files | wc -l` and a sample — enough to judge greenfield (empty/skeleton repo) vs brownfield (real code tracked)
 - **Existing workflow state**: dirs containing both `STATE.md` and `ROADMAP.md` — probe `.shippEdd/`, a legacy `.planning/`, and `.gsd/` directly, plus `git ls-files | grep -E '(STATE|ROADMAP)\.md$'` for any git-tracked candidates
-- **`.pi/planning.json`**: exists? what `state_dir` / `models` keys does it carry?
+- **`.pi/shippEdd.json`**: exists? what `state_dir` / `models` keys does it carry?
 - **Wired agent dirs**: for each of `.pi/agents/`, `.opencode/agents/`, `.cursor/agents/`, `.codex/agents/`, `.claude/agents/`, `.gemini/agents/`, `.github/agents/` — note which of the four personas (`planner` / `researcher` / `executor` / `verifier`, as `.md` or `.toml`) already exist there. This evidence only sets the ➡️ recommendation on step 3b's harness question — the question itself is asked every run. (No `personas/` folder in this skill = dev install — see step 3b.)
 - **`$PLANNING_DIR`**: set in the environment?
 - **GitHub**: `command -v gh` and `gh auth status`; `git remote` (only if git detected)
@@ -76,24 +76,24 @@ Then move to step 2. If this is a **rerun** (state markers already exist), jump 
 
 Discovery order — stop at the first case that applies:
 
-**a. `.pi/planning.json` exists (with a `state_dir`):**
+**a. `.pi/shippEdd.json` exists (with a `state_dir`):**
 ```
-❓ Keep the existing state dir `<dir>` (from .pi/planning.json)?
+❓ Keep the existing state dir `<dir>` (from .pi/shippEdd.json)?
   ➡️ 1. keep it
     2. change it → treat as case d
 ```
 
 **b. `$PLANNING_DIR` is set (and a says nothing):** the env var wins for this session but is ephemeral —
 ```
-❓ `$PLANNING_DIR=<dir>` is session-only. Persist it to .pi/planning.json so it sticks?
-  ➡️ 1. yes — write it to .pi/planning.json
+❓ `$PLANNING_DIR=<dir>` is session-only. Persist it to .pi/shippEdd.json so it sticks?
+  ➡️ 1. yes — write it to .pi/shippEdd.json
     2. no — keep it env-only (you must export it every session)
 ```
 
 **c. State markers found (STATE.md + ROADMAP.md together) in `.shippEdd/`, a legacy `.planning/`, `.gsd/`, or a git-tracked dir:**
 ```
 ❓ Adopt `<dir>` as the shippEdd state dir?
-  ➡️ 1. adopt, keep the name `<dir>` (persist to .pi/planning.json)
+  ➡️ 1. adopt, keep the name `<dir>` (persist to .pi/shippEdd.json)
     2. adopt, but rename to `.shippEdd` (git mv — keeps history)
     3. ignore it, choose a fresh location → case d
 ```
@@ -106,7 +106,7 @@ Adopting GSD-style state is safe — shippEdd templates are near-verbatim descen
     2. custom path
 ```
 
-Persist `state_dir` to `.pi/planning.json` **only** if the resolved dir ≠ `.shippEdd`. A repo still on the legacy `.planning` default needs no pin — `state-dir.sh` honors that folder as a fallback read (FPT-01); moving it to `.shippEdd` is the port script's job (`scripts/port-to-shippEdd.sh`, owner-run, phase 13) — never something this wizard does on its own.
+Persist `state_dir` to `.pi/shippEdd.json` **only** if the resolved dir ≠ `.shippEdd`. A repo still on the legacy `.planning` default needs no pin — `state-dir.sh` honors that folder as a fallback read (FPT-01); moving it to `.shippEdd` is the port script's job (`scripts/port-to-shippEdd.sh`, owner-run, phase 13) — never something this wizard does on its own.
 
 ## Step 3 — SKELETON (planned now, written after confirmation)
 
@@ -249,7 +249,7 @@ Model selection is harness-native (HAR-11, todo 32): foreground subagents inheri
   ➡️ 1. yes — no pins: every dispatched run uses the harness's saved default model
     2. pin explicit opt-in overrides (name a model id per role, one at a time — rare: a role that must not follow the saved default)
 ```
-The recommended choice writes nothing (absent = the saved default). Pins persist to `.pi/planning.json` → `models: { researcher, planner, verifier, executor }` — write **only the roles the user actually named**. A pin is an explicit opt-in override applied at dispatch time via `--model`; the wizard never defaults one in — the harness's saved default is the suite's model source.
+The recommended choice writes nothing (absent = the saved default). Pins persist to `.pi/shippEdd.json` → `models: { researcher, planner, verifier, executor }` — write **only the roles the user actually named**. A pin is an explicit opt-in override applied at dispatch time via `--model`; the wizard never defaults one in — the harness's saved default is the suite's model source.
 
 ## Step 6 — GIT
 
@@ -288,7 +288,7 @@ Default is local markdown — the mirror is opt-in documentation on top of it, n
   git branch shippEdd/scan/codebase-scan HEAD     # the scan's label (FPT-06) — provenance only, never checked out
   bash .agents/skills/shippEdd/scripts/dispatch.sh codebase-scan .agents/skills/shippEdd/prompts/codebase-scan.md --state-dir "$(bash .agents/skills/shippEdd/scripts/runs-dir.sh home)/codebase-scan" --role scan
   ```
-  (pass `--model <id>` only if `.pi/planning.json` has a `models.researcher` pin naming a concrete model id — an explicit opt-in override; with no pin, no flag is passed and the run follows the harness's saved default model, HAR-11). Report dispatch.sh's output line verbatim — the run fills the four files and flips its own marker; nothing waits on it. The label is discarded once the four files land (`git branch -D shippEdd/scan/codebase-scan` — define's stub-net check sweeps it on the next visit if nobody does). The scan prompt points at the suite's canonical persona (`.agents/skills/shippEdd/bootstrap/personas/researcher.md`), so a differing wired persona never blocks it and there is no inline fallback.
+  (pass `--model <id>` only if `.pi/shippEdd.json` has a `models.researcher` pin naming a concrete model id — an explicit opt-in override; with no pin, no flag is passed and the run follows the harness's saved default model, HAR-11). Report dispatch.sh's output line verbatim — the run fills the four files and flips its own marker; nothing waits on it. The label is discarded once the four files land (`git branch -D shippEdd/scan/codebase-scan` — define's stub-net check sweeps it on the next visit if nobody does). The scan prompt points at the suite's canonical persona (`.agents/skills/shippEdd/bootstrap/personas/researcher.md`), so a differing wired persona never blocks it and there is no inline fallback.
 - **Either way**, end with (and do not run it yourself):
 
   > Setup complete. Next: `/skill:define` to grill out your first phase — in a fresh session (clear this context first; everything durable is on disk).
@@ -309,7 +309,7 @@ I will create/modify:
       keep     <path>   (each differing persona the user kept)
   HARNESS   (only when the chosen harness has a per-harness file — the gate lines it declares, with their placement, render verbatim from templates/harness/<harness>.md; omit this section for persona-only harnesses and custom)
   CONFIG
-    write    .pi/planning.json   (only the non-default keys chosen) — or: none, all defaults
+    write    .pi/shippEdd.json   (only the non-default keys chosen) — or: none, all defaults
     write    <state>/config.json (toggles [+ harness] [+ github mirror: host/account/repo] [+ runs placement] [+ disposition])
     append   AGENTS.md — "## Workflow" block   (or: merge — block already exists)
   RUNS   (only when applicable — options 1/2 created the tree's base folder)
@@ -347,16 +347,16 @@ This repo runs **shippEdd** — a phase loop (discuss → research → plan → 
 
 | Choice | Written to | When |
 |---|---|---|
-| state dir ≠ `.shippEdd` | `.pi/planning.json` → `state_dir` | only non-default |
-| model pins (explicit opt-in overrides) | `.pi/planning.json` → `models.<role>` | only named roles — absent = the harness's saved default |
+| state dir ≠ `.shippEdd` | `.pi/shippEdd.json` → `state_dir` | only non-default |
+| model pins (explicit opt-in overrides) | `.pi/shippEdd.json` → `models.<role>` | only named roles — absent = the harness's saved default |
 | workflow toggles | `<state>/config.json` → `workflow` | always (explicit values) |
 | harness (named, non-pi) | `<state>/config.json` → `harness` | only a named harness other than pi; pi = absent default |
 | github mirror | `<state>/config.json` → `github.*` (mirror/host/account/repo [+ labels/token_env]) | only if chosen |
 | runs placement (mode/dir) | `<state>/config.json` → `runs` | only non-default choices (worktrees+folder or branch) |
 | disposition | `<state>/config.json` → `disposition` | only "auto-merge"; pr is the absent default |
-| everything default | **no `.pi/planning.json` at all** | absent = default |
+| everything default | **no `.pi/shippEdd.json` at all** | absent = default |
 
-If `.pi/planning.json` already exists, merge: update only the keys decided in this wizard, never remove or rewrite unknown keys.
+If `.pi/shippEdd.json` already exists, merge: update only the keys decided in this wizard, never remove or rewrite unknown keys.
 
 ## Rerun behavior (idempotent)
 

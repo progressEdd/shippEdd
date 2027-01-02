@@ -18,7 +18,7 @@ Nothing else: no packages, no build step. Markdown plus one bash script.
 ## Common questions
 
 **Can I move the state dir later?**
-Yes — edit `state_dir` in `.pi/planning.json` (or export `PLANNING_DIR` for a session) and move the folder. Everything resolves through `.agents/skills/shippEdd/scripts/state-dir.sh`; the toggles in `config.json` travel with the state dir. Moving the whole footprint at once — the state-dir folder, the runs bookkeeping, the branch refs, the GitHub label — is the port script's job: `bash .agents/skills/shippEdd/scripts/port-to-shippEdd.sh --dry-run` first, then without the flag.
+Yes — edit `state_dir` in `.pi/shippEdd.json` (or export `PLANNING_DIR` for a session) and move the folder. Everything resolves through `.agents/skills/shippEdd/scripts/state-dir.sh`; the toggles in `config.json` travel with the state dir. Moving the whole footprint at once — the state-dir folder, the runs bookkeeping, the branch refs, the GitHub label — is the port script's job: `bash .agents/skills/shippEdd/scripts/port-to-shippEdd.sh --dry-run` first, then without the flag.
 
 **Can I change run placement or disposition later?**
 Yes — edit `<state>/config.json`: `runs.mode` (`"worktrees"` | `"branch"`; absent = auto-detect: worktrees when `git worktree list` finds a linked worktree, else branch), `runs.dir` (the shippEdd tree's base folder — the ledger resolves at `<dir>/shippEdd/runs/` and run worktrees mint under `<dir>/shippEdd/<branch path>`; absent = the detected worktrees folder, else the repo root; repo-relative or absolute — phase 13 renamed the semantics from "the flat runs home", FPT-12), `runs.absolute_paths` (`true` makes receipts print absolute paths), and `disposition` (`"pr"` | `"auto-merge"`; absent = pr — merge-back pushes and opens a PR, falling back to a receipt when gh or a remote is absent). The archive cadence is `archive_cadence` (default 5) — review offers the history prune at every multiple of it. Rerunning `/skill:bootstrap` re-asks placement as a single-setting change.
@@ -26,7 +26,7 @@ Yes — edit `<state>/config.json`: `runs.mode` (`"worktrees"` | `"branch"`; abs
 **Can I change the GitHub mirror later?**
 Yes: edit `github.*` in `<state>/config.json` (or rerun `/skill:bootstrap` and pick the mirror setting). Every key is in the Configuration reference above.
 
-**Why is there no `.pi/planning.json` after setup?**
+**Why is there no `.pi/shippEdd.json` after setup?**
 Absent = default. The file only exists when you chose something non-default (a custom state dir or model pins). No choices made, no file written.
 
 **Does bootstrap work outside pi?**
@@ -62,7 +62,7 @@ The old v1 key `github.mirror_issues` (a shipped-audit issue) is superseded by `
 
 **Retired key: `workflow.ui_safety_gate`** (retired phase 08, todo 18). It was declared but never consumed — UI safety is the confirmation every grilling round already ends with. Bootstrap no longer writes it (the recommended preset is research ON · UI phase OFF; `workflow.research` stays ON by default — absent = enabled). Existing configs' stale keys are silently ignored, and a bootstrap rerun adds a `retired` note to the config. Never re-add the key.
 
-**`.pi/planning.json`** (harness-level, repo root): `state_dir` (only when ≠ `.shippEdd`) and `models.<role>` pins (only named roles — explicit opt-in overrides; see Model selection below). Absent file = all defaults.
+**`.pi/shippEdd.json`** (harness-level, repo root): `state_dir` (only when ≠ `.shippEdd`) and `models.<role>` pins (only named roles — explicit opt-in overrides; see Model selection below). Absent file = all defaults.
 
 **Model selection** (HAR-11/HAR-12, todo 32). Foreground subagents inherit the session's current model — the personas are deliberately unpinned and carry no model configuration of their own. Dispatched (background) runs follow the **harness's saved default model**: with no `models.<role>` pin, no `--model` flag is passed and the run uses the default the harness itself persists — the convergent resolution order on every dispatchable harness is CLI flag > env var > saved default, and every major harness saves a `/model` choice from inside the session (pi `/model` then Ctrl+S; claude and codex plain `/model`; opencode `/models`). Switching models = saving the harness default once — after that, every prompt, foreground and background, uses the selected model. `models.<role>` pins are explicit opt-in overrides for a role that must not follow the saved default — applied at dispatch time via `dispatch.sh --model` (`dispatch-plan.sh` for executors), never in the persona file.
 
@@ -70,10 +70,10 @@ The old v1 key `github.mirror_issues` (a shipped-audit issue) is superseded by `
 
 ## It's working if
 
-- Running `.agents/skills/shippEdd/scripts/state-dir.sh` prints exactly one line — the state dir (`$PLANNING_DIR` → `.pi/planning.json` → `.shippEdd`, with a legacy `.planning` honored when that is what exists on disk).
+- Running `.agents/skills/shippEdd/scripts/state-dir.sh` prints exactly one line — the state dir (`$PLANNING_DIR` → `.pi/shippEdd.json` → `.shippEdd`, with a legacy `.planning` honored when that is what exists on disk).
 - The state dir contains `ROADMAP.md`, `STATE.md`, `REQUIREMENTS.md`, `config.json`, `README.md`, `todos/`, and `codebase/` (4 stubs) — phase templates live in the skill's `bootstrap/templates/`, never in the state dir.
 - `AGENTS.md` gained a `## Workflow` block naming the state dir and the "phases advance only via explicit skills" rule — with all prior content intact.
-- `.pi/planning.json` exists only if a non-default choice was made.
+- `.pi/shippEdd.json` exists only if a non-default choice was made.
 - The state dir's `config.json` carries only non-default keys — every absent key has a documented default (`runs.mode`, `runs.dir`, `runs.absolute_paths`, `disposition`, `harness`) — and no `ui_safety_gate` (retired).
 - `scripts/wire-agents.sh <harness> --dry-run` prints the target dir, a per-persona action, and any conversion — without writing anything; a real run lands all four personas in that harness's project agent dir.
 - Rerunning `/skill:bootstrap` offers verify/repair and writes nothing you already wrote.

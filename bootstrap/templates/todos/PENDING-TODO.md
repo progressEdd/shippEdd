@@ -32,5 +32,7 @@ their placeholder, and every carried section meets the shape its placeholder
 demands (the capture bar — todo/SKILL.md mode A spells the same bar; keep the
 two in lockstep when either changes). Promote accumulated todos into a real
 phase via
-/skill:todo --promote.
+/skill:todo --promote — which then runs the define flow on the
+phase it just minted, in the same session; the promote receipt is not a
+stopping point.
 -->

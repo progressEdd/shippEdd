@@ -17,7 +17,7 @@ You are the orchestrator for the execution half of the phase loop. The phase's p
 1. **Orchestrate, don't labor** — executors implement in fresh, detached contexts, inside the phase's implement worktree. Your session sees dispatch lines, resolution lines, and merge lines — never implementation detail; `watch-wave.sh` does the blocking.
 2. **Artifacts are truth** — plan `NN-YY` is **executed** iff `<state>/phases/<NN>-<slug>/NN-YY-SUMMARY.md` exists with `status: complete` in its frontmatter, and **landed** iff, in addition, the landing branch's log carries the phase merge `merge(shippEdd/implement/phase-<NN>-<slug>):`. Transient run state in the runs ledger (runs-dir.sh — config-driven; default the in-repo `shippEdd/` tree's `runs/`) is advisory (liveness, logs, ledgers); when it is missing — a wiped or ported ledger, a reboot — derive from artifacts, never treat missing transient state as failure. This skill is idempotent and may be re-run at any moment, mid-plan, mid-phase, or after a crash.
 3. **Plan-time data is logical order** — `wave`, `depends_on`, and `target` were precomputed by the planner into each plan's frontmatter (a missing `target` means `master`). You read them as-is and never recompute them; they define the sequential order you execute; the merge is phase-end only (step 2).
-4. **Sequential by law** — one executor at a time. All of the phase's plans share its ONE implement worktree (forked from the landing branch when the loop first dispatches; branch `shippEdd/implement/phase-<NN>-<slug>` — the run-kind namespace, phase-suffixed: no `agent/…` prefix, no target suffix; the worktree mirrors the branch path and is removed at merge-back), so every later plan builds on earlier ones' commits: one branch per phase (todo 14). `dispatch-plan.sh` refuses a second live executor in the phase worktree — never race it, never work around the refusal. In branch mode (worktree-less repos, resolved by runs-dir.sh mode) the shared context is the main checkout itself — it switches onto the phase's implement branch while a plan runs; a second live executor is refused the same way.
+4. **Sequential by law** — one executor at a time. All of the phase's plans share its ONE implement worktree (forked from the landing branch when the loop first dispatches; branch `shippEdd/implement/phase-<NN>-<slug>` — the run-kind namespace, phase-suffixed: no `agent/…` prefix, no target suffix; the worktree mirrors the branch path and SURVIVES merge-back — checked out at the phase head as the owner's manual-test spot; removal is the owner's call, offered at review's ship sweep (todo 37)), so every later plan builds on earlier ones' commits: one branch per phase (todo 14). `dispatch-plan.sh` refuses a second live executor in the phase worktree — never race it, never work around the refusal. In branch mode (worktree-less repos, resolved by runs-dir.sh mode) the shared context is the main checkout itself — it switches onto the phase's implement branch while a plan runs; a second live executor is refused the same way.
 5. **Facts from disk, decisions to the user** — anything readable (summaries, run state, git log, STATE.md) is read, never asked about. Questions — manual mode and genuine blocks only — use exactly this format:
 
    ```
@@ -32,7 +32,7 @@ You are the orchestrator for the execution half of the phase loop. The phase's p
 
 ## Step 0 — resolve the state dir
 
-Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
+Run `.agents/skills/shippEdd/scripts/state-dir.sh`. It prints exactly one line: the state dir path relative to the repo root (`$PLANNING_DIR` env → `.pi/shippEdd.json` `state_dir` → `.shippEdd`, falling back to a legacy `.planning` when that is what exists on disk).
 
 If that dir lacks both `STATE.md` and `ROADMAP.md`, no workflow state exists. Say:
 
@@ -87,7 +87,7 @@ merge:   master at phase end — one PR (disposition: pr)
    bash <this skill's folder>/scripts/dispatch-plan.sh NN-YY <state>/phases/<NN>-<slug>/NN-YY-PLAN.md <target> --summary-template <resolved-template> [--model <id>]
    ```
 
-   passing `--model <id>` **only if** `.pi/planning.json` has a `models.executor` pin naming a concrete model id — an explicit opt-in override; with no pin the run follows the harness's saved default model (HAR-11). Recovery re-dispatches add `--force` (reuses the surviving worktree/branch) and `--fix-instructions <file>`. Report the output lines verbatim (`dispatched …`, `worktree …`, `attempt n/3`).
+   passing `--model <id>` **only if** `.pi/shippEdd.json` has a `models.executor` pin naming a concrete model id — an explicit opt-in override; with no pin the run follows the harness's saved default model (HAR-11). Recovery re-dispatches add `--force` (reuses the surviving worktree/branch) and `--fix-instructions <file>`. Report the output lines verbatim (`dispatched …`, `worktree …`, `attempt n/3`).
 3. **Auto mode**: in the same visit, watch the run to resolution —
 
    ```

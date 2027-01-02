@@ -92,6 +92,18 @@
 # both field guards (bare-number PR, never re-stamp a delivered todo) — a
 # narrow stamp-fields-only guard; the capture rules deliberately carry no
 # word-matching guard (TLQ-04/07, todo 35 — phase 14 decision 13).
+# Phase 15 flips case 28's FPT-02 check (todo 36, TBS-01/02): the harness config file
+# is .pi/shippEdd.json — the old name is read as a transitional fallback only, and the
+# new name wins when both exist. The old-name fixtures at case 32 stay old by intent:
+# they model a legacy repo the port script migrates. One check added: 130 → 131.
+# Phase 15 flips cases 5/10/12 (todo 37, TBS-03/04): merge-back deletes nothing at
+# phase end — the phase branch and its worktree survive checked out at the phase
+# head, the receipts name the surviving worktree as the owner's manual-test spot,
+# and the idempotence check leads with merge-base ancestry (a merged branch is
+# still present); case 7 gains the case-11-style synthetic cleanup its
+# fresh-generation premise needs. AUTO-01's delete contract is amended in the
+# script header; review's ship sweep offers cleanup, never performs it (TBS-05).
+# No count change: 131 standing.
 # Prints one line per check; ends with SELFTEST PASSED/FAILED. Touches nothing
 # outside its own $TMPDIR sandbox.
 #
@@ -255,7 +267,7 @@ else
   bad "expected dispatch refusal, got: $out"
 fi
 
-echo "case 5 — clean per-target merge-back + AUTO-01 branch delete + idempotence"
+echo "case 5 — clean per-target merge-back + branch/worktree kept + idempotence (todo 37, supersedes AUTO-01's delete)"
 # deviation (05-05-D0): cases 5–7 were written for auto-merge semantics; 05-02
 # flipped the default disposition to pr, so they now hit the PR receipt fallback
 # instead of merging. Pin the disposition these cases test; the pr default is
@@ -263,11 +275,11 @@ echo "case 5 — clean per-target merge-back + AUTO-01 branch delete + idempoten
 printf '{\n  "disposition": "auto-merge"\n}\n' > "$repo/.planning/config.json"
 mb="$(bash "$S/merge-back.sh" .planning 09 demo prod 2>&1)"; mbrc=$?; echo "$mb"
 if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged shippEdd/implement/phase-09-demo → prod' \
-   && printf '%s' "$mb" | grep -qF 'branch shippEdd/implement/phase-09-demo deleted' \
-   && ! git rev-parse --verify -q refs/heads/shippEdd/implement/phase-09-demo >/dev/null \
-   && [ ! -d "$tmp/shippEdd/implement/phase-09-demo" ] \
+   && printf '%s' "$mb" | grep -qF 'manual-test spot' \
+   && git rev-parse --verify -q refs/heads/shippEdd/implement/phase-09-demo >/dev/null \
+   && [ -d "$tmp/shippEdd/implement/phase-09-demo" ] \
    && git -C "$tmp/prod-wt" log --merges --grep 'merge(shippEdd/implement/phase-09-demo):' -1 --format=%H | grep -q .; then
-  ok "per-target merge lands, worktree removed, branch deleted from the target checkout — no HALT (AUTO-01)"
+  ok "per-target merge lands, branch and worktree survive checked out at the phase head — receipt names the manual-test spot (todo 37, TBS-03/04)"
 else
   bad "merge-back prod failed: rc=$mbrc out=$mb"
 fi
@@ -293,6 +305,10 @@ n="$(wc -l < "$H/12-drift/trunk/merge-attempts" | tr -d '[:space:]')"
 [ "$n" -eq 2 ] && ok "merge ledger shows 2 attempts" || bad "merge-attempts has $n lines, expected 2"
 
 echo "case 7 — merge-budget refusal on a fresh generation (AUTO-04)"
+# todo 37: case 5's merged branch and worktree now SURVIVE — case 7's fresh-generation
+# premise (budget restarts on a re-fork) needs them cleared first, exactly like case 11.
+git worktree remove "$tmp/shippEdd/implement/phase-09-demo"
+git branch -D shippEdd/implement/phase-09-demo
 out="$(disp ok 09-06 prod)"; echo "$out"
 w="$(bash "$S/watch-wave.sh" .planning 09 demo 09-06 2>&1)"; wrc=$?
 [ "$wrc" -eq 0 ] && ok "watch resolves 09-06 executed (fresh prod generation)" || bad "watch 09-06 rc=$wrc out=$w"
@@ -392,9 +408,9 @@ w="$(cd "$repo2" && bash "$S2/watch-wave.sh" .planning 10 demo 10-01 2>&1)"; wrc
 mb="$(cd "$repo2" && bash "$S2/merge-back.sh" .planning 10 demo main 2>&1)"; mbrc=$?; echo "$mb"
 if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'merged shippEdd/implement/phase-10-demo → main' \
    && [ "$(git -C "$repo2" branch --show-current)" = main ] \
-   && ! git -C "$repo2" rev-parse --verify -q refs/heads/shippEdd/implement/phase-10-demo >/dev/null \
+   && git -C "$repo2" rev-parse --verify -q refs/heads/shippEdd/implement/phase-10-demo >/dev/null \
    && git -C "$repo2" log main --merges --grep 'merge(shippEdd/implement/phase-10-demo):' -1 --format=%H | grep -q .; then
-  ok "branch-mode merge-back: checkout back on main, implement branch deleted, merge landed"
+  ok "branch-mode merge-back: checkout back on main, implement branch kept, merge landed (todo 37)"
 else
   bad "branch merge-back failed: rc=$mbrc out=$mb cur=$(git -C "$repo2" branch --show-current)"
 fi
@@ -423,7 +439,7 @@ else
   bad "PR fallback wrong: rc=$mbrc out=$mb"
 fi
 
-echo "case 12 — PR create: push + gh pr create, branch kept, worktree removed"
+echo "case 12 — PR create: push + gh pr create, branch and worktree kept (todo 37)"
 git init -q --bare "$tmp/remote.git"
 git remote add origin "$tmp/remote.git"
 mkdir -p "$tmp/bin"
@@ -445,9 +461,9 @@ if [ "$mbrc" -eq 0 ] && printf '%s' "$mb" | grep -qF 'PR https://github.com/exam
    && grep -qF 'pr create --base prod --head shippEdd/implement/phase-09-demo' "$tmp/gh-calls" \
    && git --git-dir="$tmp/remote.git" rev-parse --verify -q refs/heads/shippEdd/implement/phase-09-demo >/dev/null \
    && git rev-parse --verify -q refs/heads/shippEdd/implement/phase-09-demo >/dev/null \
-   && ! git worktree list --porcelain | grep -q "refs/heads/shippEdd/implement/phase-09-demo" \
+   && git worktree list --porcelain | grep -q "refs/heads/shippEdd/implement/phase-09-demo" \
    && [ "$m1" -eq "$m0" ]; then
-  ok "PR flow: branch pushed to remote, PR created, worktree removed, branch kept, no local merge"
+  ok "PR flow: branch pushed to remote, PR created, branch and worktree kept at the phase head — receipt names the manual-test spot (todo 37), no local merge"
 else
   bad "PR flow wrong: rc=$mbrc out=$mb calls=$(cat "$tmp/gh-calls" 2>/dev/null)"
 fi
@@ -1015,11 +1031,13 @@ mkdir -p "$sd/.planning"; r="$(cd "$sd" && bash "$SD")"
 [ "$r" = .planning ] && ok "legacy .planning alone: honored by the fallback read — the default-reliant live repos keep working un-migrated" || bad "legacy fallback=$r"
 mkdir -p "$sd/.shippEdd"; r="$(cd "$sd" && bash "$SD")"
 [ "$r" = .shippEdd ] && ok "both present: .shippEdd wins (resolved first, silently)" || bad "both=$r"
-mkdir -p "$sd/.pi"; printf '{\n  "state_dir": "custom-dir"\n}\n' > "$sd/.pi/planning.json"; r="$(cd "$sd" && bash "$SD")"
-[ "$r" = custom-dir ] && ok "state_dir in .pi/planning.json still wins over both defaults — the file keeps its name (FPT-02)" || bad "override=$r"
+mkdir -p "$sd/.pi"; printf '{\n  "state_dir": "legacy-pin"\n}\n' > "$sd/.pi/planning.json"; r="$(cd "$sd" && bash "$SD")"
+[ "$r" = legacy-pin ] && ok "state_dir under the OLD name still resolves — the transitional fallback keeps consumers' pins alive until each repo renames its own file (TBS-02)" || bad "legacy fallback=$r"
+printf '{\n  "state_dir": "custom-dir"\n}\n' > "$sd/.pi/shippEdd.json"; r="$(cd "$sd" && bash "$SD")"
+[ "$r" = custom-dir ] && ok "state_dir in .pi/shippEdd.json wins over both defaults AND the old-name file — the config file is renamed; FPT-02's keeps-its-name clause is superseded on the record (TBS-01, todo 36)" || bad "override=$r"
 r="$(cd "$sd" && PLANNING_DIR=env-dir bash "$SD")"
 [ "$r" = env-dir ] && ok "\$PLANNING_DIR still wins every default — precedence unchanged" || bad "env=$r"
-chain='`$PLANNING_DIR` env → `.pi/planning.json` `state_dir` → `.shippEdd`'
+chain='`$PLANNING_DIR` env → `.pi/shippEdd.json` `state_dir` → `.shippEdd`'
 if [ "$(grep -lF "$chain" "$skill_src"/*/SKILL.md | wc -l)" -eq 6 ] \
    && ! grep -qF '→ `.planning`)' "$skill_src"/*/SKILL.md "$skill_src/scripts/state-dir.sh"; then
   ok "every skill's Step 0 and the resolver tell the .shippEdd story; the old default chain is gone"
